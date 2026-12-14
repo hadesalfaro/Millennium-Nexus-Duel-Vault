@@ -8,8 +8,14 @@
   "theme_color": "#0b0d17",
   "icons": [
     {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230b0d17'/%3E%3Cpolygon points='96,33 159,147 33,147' fill='none' stroke='%23d4af37' stroke-width='11'/%3E%3Ccircle cx='96' cy='107' r='16' fill='%23d4af37'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
       "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230b0d17'/%3E%3Cpolygon points='256,88 424,392 88,392' fill='none' stroke='%23d4af37' stroke-width='28'/%3E%3Ccircle cx='256' cy='286' r='44' fill='%23d4af37'/%3E%3C/svg%3E",
-      "sizes": "192x192 512x512",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
     }
