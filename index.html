@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Millennium Nexus Duel Vault</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body, html { width: 100%; height: 100%; background: #05050a; font-family: 'Segoe UI', sans-serif; color: #fff; overflow-x: hidden; }
+    #portada-screen { position: fixed; inset: 0; width: 100vw; height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: #000; z-index: 200; transition: opacity 0.6s ease; }
+    .video-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    #video-tunel { display: none; z-index: 2; }
+    #btn-nexus { position: relative; z-index: 10; margin-bottom: 48px; background: rgba(10,12,28,0.55); border: 1px solid rgba(0,240,255,0.65); color: #e0fbff; padding: 12px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; letter-spacing: 2.5px; cursor: pointer; backdrop-filter: blur(4px); animation: latido 2.4s infinite ease-in-out; }
+    @keyframes latido { 0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(0,240,255,0.3); } 50% { transform: scale(1.06); box-shadow: 0 0 24px rgba(0,240,255,0.8); } }
+    #app-container { display: none; min-height: 100vh; flex-direction: column; background: radial-gradient(circle at top, #141933 0%, #070913 100%); }
+    .top-bar { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(10,13,28,0.94); border-bottom: 1px solid rgba(255,215,0,0.25); }
+    .top-bar-left { display: flex; align-items: center; gap: 12px; }
+    .btn-back { background: none; border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; display: none; }
+    .top-bar h1 { font-size: 16px; letter-spacing: 1px; color: #ffd700; text-transform: uppercase; }
+    .btn-lock { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.75; }
+    .view-section { display: none; padding: 16px; flex: 1; flex-direction: column; }
+    .view-section.active { display: flex; }
+    .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 10px; }
+    .lobby-card { position: relative; height: 150px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,240,255,0.3); cursor: pointer; background: #11162b; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+    .lobby-card img { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+    .lobby-card-label { position: absolute; bottom: 0; inset-x: 0; padding: 10px; background: linear-gradient(transparent, rgba(0,0,0,0.92)); font-weight: 700; font-size: 14px; text-align: center; }
+    .btn-filter-toggle { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #00f0ff; background: rgba(0,240,255,0.12); color: #00f0ff; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+    .filter-panel { display: none; flex-direction: column; gap: 10px; background: rgba(15,20,42,0.95); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); margin-bottom: 14px; }
+    .filter-panel.open { display: flex; }
+    .filter-panel input, .filter-panel select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #090c1a; color: #fff; font-size: 14px; }
+    .btn-clear { padding: 10px; border-radius: 8px; border: none; background: #e63946; color: #fff; font-weight: 600; cursor: pointer; }
+    .cards-count { font-size: 12px; color: #aaa; margin-bottom: 10px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .card-item { background: #10152a; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; cursor: pointer; }
+    .card-item img { width: 100%; aspect-ratio: 1 / 1.45; object-fit: cover; background: #1a203c; }
+    .card-item-info { padding: 6px; }
+    .card-item-title { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-item-sub { font-size: 10px; color: #00f0ff; margin-top: 2px; }
+    #card-modal { display: none; position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,0.88); padding: 20px; overflow-y: auto; flex-direction: column; align-items: center; }
+    .modal-box { background: #12172e; border: 1px solid rgba(255,215,0,0.35); border-radius: 16px; max-width: 420px; width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-box img { width: 190px; align-self: center; border-radius: 8px; }
+    .modal-box h2 { font-size: 18px; color: #ffd700; text-align: center; }
+    .modal-meta { font-size: 12px; color: #ccc; line-height: 1.5; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; }
+    .modal-desc { font-size: 13px; line-height: 1.5; color: #eee; white-space: pre-line; }
+    .btn-got-it { padding: 12px; border-radius: 10px; border: none; background: #00c853; color: #000; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .btn-close-modal { padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: none; color: #fff; cursor: pointer; }
+    .calc-container { display: flex; flex-direction: column; gap: 16px; max-width: 420px; margin: 0 auto; width: 100%; }
+    .player-box { background: #12172e; border: 1px solid rgba(0,240,255,0.3); border-radius: 14px; padding: 16px; text-align: center; }
+    .lp-display { font-size: 42px; font-weight: 800; color: #00f0ff; margin: 8px 0; }
+    .lp-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .lp-btn { padding: 8px 14px; border-radius: 8px; border: none; background: #1e2749; color: #fff; font-weight: 700; cursor: pointer; }
+      /* PANEL ADMIN Y FORMULARIOS */
+    .admin-box { max-width: 440px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .admin-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-admin-opt { padding: 14px 10px; border-radius: 12px; border: 1px solid rgba(255,215,0,0.4); background: #141a36; color: #ffd700; font-weight: 700; cursor: pointer; font-size: 13px; text-align: center; }
+    .btn-admin-opt.danger { border-color: #e63946; color: #ff6b6b; grid-column: span 2; }
+    .admin-form { display: none; flex-direction: column; gap: 10px; background: #10152a; padding: 16px; border-radius: 14px; border: 1px solid rgba(0,240,255,0.3); }
+    .admin-form.active { display: flex; }
+    .admin-form h3 { color: #00f0ff; font-size: 15px; margin-bottom: 4px; }
+    .admin-form input, .admin-form select, .admin-form textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #080b18; color: #fff; font-size: 13px; }
+    .btn-save { padding: 12px; border-radius: 8px; border: none; background: #00c853; color: #000; font-weight: 700; cursor: pointer; }
+</style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b0d17">
+</head>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js");
+  }
+</script>
+<body>
+    <div id="splash-screen" onclick="this.style.pointerEvents='none'; iniciarPortada();" style="position:fixed; inset:0; z-index:300; background:#05050a; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; transition:opacity 0.5s ease;">
+    <video src="Inicio_Logo.mp4" autoplay loop muted playsinline style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.9;"></video>
+    <div style="position:relative; z-index:2; background:rgba(0,0,0,0.65); border:1px solid #ffd700; color:#ffd700; padding:12px 24px; border-radius:25px; font-weight:700; letter-spacing:2px; font-size:13px; margin-top:65vh;">TOCA PARA INICIAR</div>
+  </div>
+
+  <div id="portada-screen">
+    <video id="video-espera" class="video-bg" src="Portada_Espera.mp4" autoplay loop muted playsinline></video>
+    <video id="video-tunel" class="video-bg" src="Portada_Tunel.mp4" muted playsinline></video>
+    <button id="btn-nexus" onclick="activarVinculo()">ACTIVAR VÍNCULO NEXUS</button>
+  </div>
+
+  <div id="app-container">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button id="btn-back" class="btn-back" onclick="irVista('lobby')">← Lobby</button>
+        <h1 id="view-title">Millennium Nexus</h1>
+      </div>
+    <button class="btn-lock" id="btn-lock-icon" onclick="irVista('admin', 'Administración')">🔒</button>
+    </div>
+
+    <div id="view-lobby" class="view-section active"><div class="lobby-grid" id="lobby-grid"></div></div>
+
+    <div id="view-inventario" class="view-section">
+      <button class="btn-filter-toggle" id="btn-toggle-inv" onclick="toggleFiltro('panel-inv','btn-toggle-inv')">🔍 Mostrar Filtros</button>
+      <div class="filter-panel" id="panel-inv">
+        <input type="text" id="f-nombre" placeholder="Nombre de la carta..." oninput="filtrarInventario()" />
+        <input type="text" id="f-codigo" placeholder="Código de expansión..." oninput="filtrarInventario()" />
+        <select id="f-tipo" onchange="filtrarInventario()"><option value="">Tipo de Carta (Todos)</option></select>
+        <select id="f-subtipo" onchange="filtrarInventario()"><option value="">Subtipo / Marco (Todos)</option></select>
+        <select id="f-monstruo" onchange="filtrarInventario()"><option value="">Tipo de Monstruo (Todos)</option></select>
+        <select id="f-atributo" onchange="filtrarInventario()"><option value="">Atributo (Todos)</option></select>
+        <select id="f-nivel" onchange="filtrarInventario()"><option value="">Nivel / Rango / Link (Todos)</option></select>
+        <select id="f-arquetipo" onchange="filtrarInventario()"><option value="">Arquetipo / Motor (Todos)</option></select>
+        <button class="btn-clear" onclick="limpiarFiltrosInv()">Limpiar Filtros</button>
+      </div>
+      <div class="cards-count" id="inv-count">Cargando cartas...</div>
+      <div class="cards-grid" id="inv-grid"></div>
+    </div>
+
+    <div id="view-decks" class="view-section"><div class="cards-grid" id="decks-grid"></div></div>
+    <div id="view-calculadora" class="view-section">
+      <div class="calc-container">
+        <div class="player-box">
+          <div>DUELISTA 1 (TÚ)</div>
+          <div class="lp-display" id="lp-1">8000</div>
+          <div class="lp-controls">
+            <button class="lp-btn" onclick="modLP(1,-100)">-100</button>
+            <button class="lp-btn" onclick="modLP(1,-500)">-500</button>
+            <button class="lp-btn" onclick="modLP(1,-1000)">-1000</button>
+            <button class="lp-btn" onclick="modLP(1,'half')">½</button>
+            <button class="lp-btn" onclick="modLP(1,1000)">+1000</button>
+          </div>
+        </div>
+        <div class="player-box">
+          <div>DUELISTA 2 (RIVAL)</div>
+          <div class="lp-display" id="lp-2">8000</div>
+          <div class="lp-controls">
+            <button class="lp-btn" onclick="modLP(2,-100)">-100</button>
+            <button class="lp-btn" onclick="modLP(2,-500)">-500</button>
+            <button class="lp-btn" onclick="modLP(2,-1000)">-1000</button>
+            <button class="lp-btn" onclick="modLP(2,'half')">½</button>
+            <button class="lp-btn" onclick="modLP(2,1000)">+1000</button>
+          </div>
+        </div>
+        <button class="btn-clear" onclick="resetLP()">Reiniciar Duelo (8000 LP)</button>
+      </div>
+    </div>
+
+    <div id="view-buscadas" class="view-section">
+      <button class="btn-filter-toggle" id="btn-toggle-bus" onclick="toggleFiltro('panel-bus','btn-toggle-bus')">🔍 Mostrar Filtros</button>
+      <div class="filter-panel" id="panel-bus">
+        <input type="text" id="fb-nombre" placeholder="Buscar carta..." oninput="filtrarBuscadas()" />
+        <select id="fb-tipo" onchange="filtrarBuscadas()"><option value="">Tipo de Carta (Todos)</option></select>
+        <select id="fb-arquetipo" onchange="filtrarBuscadas()"><option value="">Arquetipo / Motor (Todos)</option></select>
+        <button class="btn-clear" onclick="limpiarFiltrosBus()">Limpiar Filtros</button>
+      </div>
+      <div class="cards-count" id="bus-count">Cargando buscadas...</div>
+      <div class="cards-grid" id="bus-grid"></div>
+    </div>
+
+    <!-- 6. CENTRO DE ADMINISTRACIÓN -->
+    <div id="view-admin" class="view-section">
+      <div class="admin-box">
+        <div id="admin-login" class="admin-form active">
+          <h3>Acceso de Administrador</h3>
+          <input type="password" id="admin-pin-input" placeholder="Ingresa tu PIN secreto..." inputmode="numeric" />
+          <button class="btn-save" onclick="verificarPIN()">Desbloquear Panel</button>
+        </div>
+
+        <div id="admin-panel" style="display:none; flex-direction:column; gap:14px;">
+          <div class="admin-menu-grid">
+            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-add-inv')">➕ Agregar Carta</button>
+            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-add-bus')">🔍 Agregar Buscada</button>
+            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-edit-inv')">✏️ Modificar Datos</button>
+            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-img-inv')">🖼️ Cambiar Imagen</button>
+            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-del-inv')">🗑️ Borrar Carta</button>
+            <button class="btn-admin-opt danger" onclick="cerrarSesionAdmin()">🔒 Cerrar Sesión Admin</button>
+          </div>
+
+                    <!-- FORMULARIO AGREGAR / MODIFICAR / IMAGEN -->
+          <div id="admin-dynamic-area" class="admin-form"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="card-modal" onclick="if(event.target===this)cerrarModal()">
+    <div class="modal-box">
+      <img id="m-img" src="" />
+      <h2 id="m-title">Nombre</h2>
+      <div class="modal-meta" id="m-meta"></div>
+      <div class="modal-desc" id="m-desc"></div>
+      <button class="btn-got-it" id="m-btn-got" onclick="marcarConseguida()">¡Ya la conseguí!</button>
+      <button class="btn-close-modal" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+<script>
+       const API_URL = "https://script.google.com/macros/s/AKfycbyZvYPNEY1Uyj0YcvFoexyBiUsv6NFUOInHc1Z11u8anvbG17EpAzd25lhGXQWzBOoC/exec";
+    let appData = { inventario: [], buscadas: [] };
+    let cartaSel = null;
+
+    const MODULOS = [
+      { titulo: "Buscador", img: "Buscador.jpeg", vista: "inventario", abrir: false },
+      { titulo: "Inventario", img: "Inventario.jpeg", vista: "inventario", abrir: false },
+      { titulo: "Mis Decks", img: "Mis Decks.jpeg", vista: "decks", abrir: false },
+      { titulo: "Calculadora", img: "Calculadora.jpg", vista: "calculadora", abrir: false },
+      { titulo: "Cartas Buscadas", img: "Cartas Buscadas.jpeg", vista: "buscadas", abrir: false }
+    ];
+
+     function iniciarPortada() {
+      const splash = document.getElementById("splash-screen");
+      const vEspera = document.getElementById("video-espera");
+      if (vEspera) {
+        vEspera.onended = null;
+        vEspera.loop = true;
+        vEspera.muted = false;
+        vEspera.currentTime = 0;
+        vEspera.play().catch(() => {});
+      }
+      splash.style.opacity = "0";
+      setTimeout(() => { splash.style.display = "none"; }, 500);
+    }
+
+    function activarVinculo() {
+      const btn = document.getElementById("btn-nexus");
+      const vEspera = document.getElementById("video-espera");
+      const vTunel = document.getElementById("video-tunel");
+      if (btn) btn.style.display = "none";
+      if (vEspera) {
+        vEspera.pause();
+        vEspera.muted = true;
+        vEspera.style.display = "none";
+      }
+      vTunel.style.display = "block";
+      vTunel.muted = false;
+      vTunel.currentTime = 0;
+      vTunel.onended = entrarAlLobby;
+      vTunel.play().catch(() => {});
+      setTimeout(entrarAlLobby, 3800);
+    }
+
+    function entrarAlLobby() {
+      const p = document.getElementById("portada-screen");
+      if (p.style.display === "none") return;
+      p.style.opacity = "0";
+      setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
+    }
+
+    function irVista(v, t = "Millennium Nexus", abrir = false) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + v).classList.add("active");
+      document.getElementById("view-title").innerText = t;
+      document.getElementById("btn-back").style.display = v === "lobby" ? "none" : "inline-block";
+      if (v === "inventario") {
+        const pan = document.getElementById("panel-inv"), btn = document.getElementById("btn-toggle-inv");
+        pan.classList.toggle("open", abrir);
+        btn.innerText = abrir ? "▲ Ocultar Filtros" : "🔍 Mostrar Filtros";
+        filtrarInventario();
+      }
+      if (v === "buscadas") {
+        document.getElementById("panel-bus").classList.remove("open");
+        document.getElementById("btn-toggle-bus").innerText = "🔍 Mostrar Filtros";
+        filtrarBuscadas();
+      }
+      if (v === "decks") {
+        const enDecks = appData.inventario.filter(c => c.Ubicacion && String(c.Ubicacion).toLowerCase().includes("deck"));
+        document.getElementById("decks-grid").innerHTML = enDecks.map(c => cardHTML(c, false)).join("");
+      }
+    }
+
+    function toggleFiltro(pId, bId) {
+      const p = document.getElementById(pId), b = document.getElementById(bId);
+      p.classList.toggle("open");
+      b.innerText = p.classList.contains("open") ? "▲ Ocultar Filtros" : "🔍 Mostrar Filtros";
+    }
+
+    function cardHTML(c, esBuscada) {
+      const jsonStr = JSON.stringify(c).replace(/'/g, "&#39;");
+      const sub = esBuscada ? (c["Arquetipo / Motor"] || c["Tipo de Carta"]) : (c["Código de Expansión"] || c["Tipo de Carta"]);
+      return `<div class="card-item" onclick='abrirModal(${jsonStr},${esBuscada})'><img src="${c.Imagen || ''}" loading="lazy" /><div class="card-item-info"><div class="card-item-title">${c["Nombre de la Carta"]}</div><div class="card-item-sub">${sub || ""}</div></div></div>`;
+    }
+
+    async function cargarDatos() {
+      document.getElementById("lobby-grid").innerHTML = MODULOS.map(m => `<div class="lobby-card" onclick="irVista('${m.vista}','${m.titulo}',${m.abrir})"><img src="${m.img}" /><div class="lobby-card-label">${m.titulo}</div></div>`).join("");
+      try {
+        const res = await fetch(API_URL + "?action=getAll");
+        const raw = await res.json();
+        appData.inventario = (raw.inventario || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
+        appData.buscadas = (raw.buscadas || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
+        poblarSelects();
+        filtrarInventario();
+        filtrarBuscadas();
+      } catch (e) { console.error(e); }
+    }
+
+    function poblarSelects() {
+      const llenar = (id, campo, lista) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = `<option value="">${sel.options[0].text}</option>`;
+        [...new Set(lista.map(c => c[campo]).filter(Boolean))].sort().forEach(v => {
+          const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o);
+        });
+      };
+      llenar("f-tipo", "Tipo de Carta", appData.inventario);
+      llenar("f-subtipo", "Subtipo / Marco", appData.inventario);
+      llenar("f-monstruo", "Tipo de Monstruo", appData.inventario);
+      llenar("f-atributo", "Atributo", appData.inventario);
+      llenar("f-nivel", "Nivel / Rango / Link", appData.inventario);
+      llenar("f-arquetipo", "Arquetipo / Motor", appData.inventario);
+      llenar("fb-tipo", "Tipo de Carta", appData.buscadas);
+      llenar("fb-arquetipo", "Arquetipo / Motor", appData.buscadas);
+    }
+    function filtrarInventario() {
+      const nom = document.getElementById("f-nombre").value.toLowerCase();
+      const cod = document.getElementById("f-codigo").value.toLowerCase();
+      const tip = document.getElementById("f-tipo").value, sub = document.getElementById("f-subtipo").value;
+      const mon = document.getElementById("f-monstruo").value, atr = document.getElementById("f-atributo").value;
+      const niv = document.getElementById("f-nivel").value, arq = document.getElementById("f-arquetipo").value;
+      const res = appData.inventario.filter(c =>
+        (!nom || String(c["Nombre de la Carta"]).toLowerCase().includes(nom)) &&
+        (!cod || String(c["Código de Expansión"]).toLowerCase().includes(cod)) &&
+        (!tip || c["Tipo de Carta"] === tip) && (!sub || c["Subtipo / Marco"] === sub) &&
+        (!mon || c["Tipo de Monstruo"] === mon) && (!atr || c["Atributo"] === atr) &&
+        (!niv || c["Nivel / Rango / Link"] === niv) && (!arq || c["Arquetipo / Motor"] === arq)
+      );
+      document.getElementById("inv-count").innerText = `Mostrando ${res.length} de ${appData.inventario.length} cartas`;
+      document.getElementById("inv-grid").innerHTML = res.map(c => cardHTML(c, false)).join("");
+    }
+
+    function limpiarFiltrosInv() {
+      ["f-nombre","f-codigo","f-tipo","f-subtipo","f-monstruo","f-atributo","f-nivel","f-arquetipo"].forEach(id => document.getElementById(id).value = "");
+      filtrarInventario();
+    }
+
+    function filtrarBuscadas() {
+      const nom = document.getElementById("fb-nombre").value.toLowerCase();
+      const tip = document.getElementById("fb-tipo").value, arq = document.getElementById("fb-arquetipo").value;
+      const res = appData.buscadas.filter(c =>
+        (!nom || String(c["Nombre de la Carta"]).toLowerCase().includes(nom)) &&
+        (!tip || c["Tipo de Carta"] === tip) && (!arq || c["Arquetipo / Motor"] === arq)
+      );
+      document.getElementById("bus-count").innerText = `${res.length} cartas en lista de búsqueda`;
+      document.getElementById("bus-grid").innerHTML = res.map(c => cardHTML(c, true)).join("");
+    }
+
+    function limpiarFiltrosBus() {
+      ["fb-nombre","fb-tipo","fb-arquetipo"].forEach(id => document.getElementById(id).value = "");
+      filtrarBuscadas();
+    }
+
+    function abrirModal(c, esBuscada) {
+      cartaSel = c;
+      document.getElementById("m-img").src = c.Imagen || "";
+      document.getElementById("m-title").innerText = c["Nombre de la Carta"];
+      document.getElementById("m-meta").innerHTML = `<b>Tipo:</b> ${c["Tipo de Carta"]||"-"} ${c["Subtipo / Marco"]?"/ "+c["Subtipo / Marco"]:""}<br><b>Atributo / Nivel:</b> ${c["Atributo"]||"-"} / ${c["Nivel / Rango / Link"]||"-"}<br><b>Arquetipo:</b> ${c["Arquetipo / Motor"]||"-"} | <b>Banlist:</b> ${c["Estatus Banlist"]||"-"}`;
+      document.getElementById("m-desc").innerText = c["Descripcion"] || "Sin descripción.";
+      document.getElementById("m-btn-got").style.display = esBuscada ? "block" : "none";
+      document.getElementById("card-modal").style.display = "flex";
+    }
+
+    function cerrarModal() { document.getElementById("card-modal").style.display = "none"; }
+
+    async function marcarConseguida() {
+      if (!cartaSel) return;
+      const btn = document.getElementById("m-btn-got");
+      btn.innerText = "Transfiriendo..."; btn.disabled = true;
+      const nueva = { ...cartaSel, "ID": appData.inventario.length + 1, "Copia / Ejemplar Individual": "1", "ID_Origen": cartaSel.ID_Busqueda || "" };
+      try {
+        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "add", sheet: "Inventario", data: nueva }) });
+        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "delete", sheet: "Cartas_Buscadas", idColumn: "ID_Busqueda", idValue: cartaSel.ID_Busqueda }) });
+        cerrarModal();
+        await cargarDatos();
+        alert("¡Carta movida al Inventario!");
+      } catch (e) { alert("Error al transferir."); }
+      finally { btn.innerText = "¡Ya la conseguí!"; btn.disabled = false; }
+    }
+
+    function modLP(j, d) {
+      const el = document.getElementById("lp-" + j);
+      let a = parseInt(el.innerText);
+      el.innerText = d === "half" ? Math.ceil(a / 2) : Math.max(0, a + d);
+    }
+    function resetLP() { document.getElementById("lp-1").innerText = "8000"; document.getElementById("lp-2").innerText = "8000"; }
+   const PIN_SECRETO = "2507";
+    let adminLogueado = false;
+
+    function verificarPIN() {
+      const val = document.getElementById("admin-pin-input").value;
+      if (val === PIN_SECRETO) {
+        adminLogueado = true;
+        document.getElementById("admin-pin-input").value = "";
+        document.getElementById("admin-login").classList.remove("active");
+        document.getElementById("admin-panel").style.display = "flex";
+        document.getElementById("btn-lock-icon").innerText = "🔓";
+      } else {
+        alert("PIN incorrecto");
+      }
+    }
+
+    function cerrarSesionAdmin() {
+      adminLogueado = false;
+      document.getElementById("admin-panel").style.display = "none";
+      document.getElementById("admin-dynamic-area").classList.remove("active");
+      document.getElementById("admin-login").classList.add("active");
+      document.getElementById("btn-lock-icon").innerText = "🔒";
+      irVista("lobby");
+    }
+
+    function autocompletarCarta(nombre) {
+      const existente = appData.inventario.find(c => String(c["Nombre de la Carta"]).toLowerCase() === nombre.trim().toLowerCase());
+      if (!existente) return;
+      const campos = ["Tipo de Carta","Subtipo / Marco","Tipo de Monstruo","Complemento","Clase de Efecto","Atributo","Nivel / Rango / Link","Arquetipo / Motor","Estatus Banlist","Función","Descripcion"];
+      campos.forEach(campo => {
+        const el = document.getElementById("adm-" + campo);
+        if (el) el.value = existente[campo] || "";
+      });
+    }
+
+    function abrirSubAdmin(tipo) {
+      const area = document.getElementById("admin-dynamic-area");
+      area.classList.add("active");
+
+      if (tipo === "form-add-inv" || tipo === "form-add-bus") {
+        const esInv = tipo === "form-add-inv";
+        const opcionesNombres = [...new Set(appData.inventario.map(c => c["Nombre de la Carta"]))].sort().map(n => `<option value="${n}">`).join("");
+        area.innerHTML = `
+          <h3>${esInv ? "➕ Nueva Carta en Inventario" : "🔍 Nueva Carta Buscada"}</h3>
+          <datalist id="lista-nombres-ygo">${opcionesNombres}</datalist>
+          <input list="lista-nombres-ygo" id="adm-Nombre de la Carta" placeholder="Nombre de la Carta (autocompleta si existe)..." onchange="autocompletarCarta(this.value)" />
+          ${esInv ? `<input type="text" id="adm-Código de Expansión" placeholder="Código de Expansión (ej. RA05-EN105)" />` : ""}
+          <input type="text" id="adm-Tipo de Carta" placeholder="Tipo de Carta (Monstruo, Mágica, Trampa)" />
+          <input type="text" id="adm-Subtipo / Marco" placeholder="Subtipo / Marco (Fusión, Sincronía, Normal...)" />
+          <input type="text" id="adm-Tipo de Monstruo" placeholder="Tipo de Monstruo (Dragón, Ciberso...)" />
+          <input type="text" id="adm-Complemento" placeholder="Complemento (Cantante, Péndulo...)" />
+          <input type="text" id="adm-Clase de Efecto" placeholder="Clase de Efecto (Efecto, Normal...)" />
+          <input type="text" id="adm-Atributo" placeholder="Atributo (LUZ, OSCURIDAD...)" />
+          <input type="text" id="adm-Nivel / Rango / Link" placeholder="Nivel / Rango / Link" />
+          <input type="text" id="adm-Arquetipo / Motor" placeholder="Arquetipo / Motor" />
+          <input type="text" id="adm-Estatus Banlist" placeholder="Estatus Banlist (Libre, Limitada a 1...)" />
+          <input type="text" id="adm-Función" placeholder="Función" />
+          <textarea id="adm-Descripcion" rows="3" placeholder="Descripción / Efecto..."></textarea>
+          <input type="text" id="adm-Imagen" placeholder="Ruta o URL de Imagen (ej. Inventario_Images/487.jpeg)" />
+          <button class="btn-save" onclick="guardarNuevaCarta('${esInv ? "Inventario" : "Cartas_Buscadas"}')">Guardar Carta</button>
+        `;
+      } else if (tipo === "form-edit-inv" || tipo === "form-img-inv" || tipo === "form-del-inv") {
+        const titulos = { "form-edit-inv": "✏️ Selecciona Carta a Modificar", "form-img-inv": "🖼️ Cambiar Imagen de Carta", "form-del-inv": "🗑️ Selecciona Carta a Borrar" };
+        area.innerHTML = `
+          <h3>${titulos[tipo]}</h3>
+          <input type="text" id="adm-search-edit" placeholder="Escribe el nombre para buscar..." oninput="buscarParaAdmin('${tipo}')" />
+          <div id="adm-edit-results" style="display:flex; flex-direction:column; gap:6px; max-height:250px; overflow-y:auto;"></div>
+          <div id="adm-edit-form-box" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+        `;
+        buscarParaAdmin(tipo);
+      }
+    }
+
+    async function guardarNuevaCarta(hoja) {
+      const nombre = document.getElementById("adm-Nombre de la Carta").value.trim();
+      if (!nombre) return alert("Escribe el nombre de la carta.");
+      const data = { "Nombre de la Carta": nombre };
+      const campos = ["Código de Expansión","Tipo de Carta","Subtipo / Marco","Tipo de Monstruo","Complemento","Clase de Efecto","Atributo","Nivel / Rango / Link","Arquetipo / Motor","Estatus Banlist","Función","Descripcion","Imagen"];
+      campos.forEach(c => { const el = document.getElementById("adm-" + c); if (el) data[c] = el.value; });
+
+      if (hoja === "Inventario") {
+        data["ID"] = appData.inventario.length + 1;
+        const previas = appData.inventario.filter(c => String(c["Nombre de la Carta"]).toLowerCase() === nombre.toLowerCase()).length;
+        data["Copia / Ejemplar Individual"] = String(previas + 1);
+      } else {
+        data["ID_Busqueda"] = Math.random().toString(36).substring(2, 10);
+      }
+
+      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "add", sheet: hoja, data }) });
+      alert("¡Guardado correctamente en " + hoja + "!");
+      document.getElementById("admin-dynamic-area").classList.remove("active");
+      await cargarDatos();
+    }
+
+    function buscarParaAdmin(modo) {
+      const q = document.getElementById("adm-search-edit").value.toLowerCase();
+      const lista = appData.inventario.filter(c => String(c["Nombre de la Carta"]).toLowerCase().includes(q)).slice(0, 20);
+      document.getElementById("adm-edit-results").innerHTML = lista.map(c => `
+        <div style="padding:8px; background:#192040; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span><b>#${c.ID}</b> ${c["Nombre de la Carta"]} (${c["Código de Expansión"] || "-"})</span>
+          <button style="padding:4px 8px; border-radius:4px; border:none; background:#00f0ff; color:#000; font-weight:700; cursor:pointer;" onclick='ejecutarAccionAdmin(${JSON.stringify(c).replace(/'/g, "&#39;")}, "${modo}")'>Elegir</button>
+        </div>
+      `).join("");
+    }
+
+    async function ejecutarAccionAdmin(c, modo) {
+      const box = document.getElementById("adm-edit-form-box");
+      if (modo === "form-del-inv") {
+        if (!confirm(`¿Seguro que deseas borrar la carta #${c.ID} "${c["Nombre de la Carta"]}"?`)) return;
+        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "delete", sheet: "Inventario", idColumn: "ID", idValue: c.ID }) });
+        alert("Carta eliminada.");
+        document.getElementById("admin-dynamic-area").classList.remove("active");
+        await cargarDatos();
+      } else if (modo === "form-img-inv") {
+        box.innerHTML = `
+          <div style="font-size:12px; color:#ffd700;">Editando imagen de: <b>${c["Nombre de la Carta"]}</b> (${c["Código de Expansión"] || ""})</div>
+          <input type="text" id="edit-img-val" value="${c.Imagen || ""}" placeholder="Nueva ruta o URL de imagen..." />
+          <button class="btn-save" onclick="guardarEdicionAdmin(${c.ID}, true)">Actualizar Imagen</button>
+        `;
+      } else if (modo === "form-edit-inv") {
+        box.innerHTML = `
+          <div style="font-size:12px; color:#ffd700;">Editando carta #${c.ID}</div>
+          <input type="text" id="ed-Nombre" value="${c["Nombre de la Carta"] || ""}" placeholder="Nombre" />
+          <input type="text" id="ed-Codigo" value="${c["Código de Expansión"] || ""}" placeholder="Código" />
+          <input type="text" id="ed-Arquetipo" value="${c["Arquetipo / Motor"] || ""}" placeholder="Arquetipo" />
+          <input type="text" id="ed-Banlist" value="${c["Estatus Banlist"] || ""}" placeholder="Estatus Banlist" />
+          <input type="text" id="ed-Ubicacion" value="${c["Ubicacion"] || ""}" placeholder="Ubicación (ej. Deck Branded)" />
+          <textarea id="ed-Desc" rows="3" placeholder="Descripción">${c["Descripcion"] || ""}</textarea>
+          <button class="btn-save" onclick="guardarEdicionAdmin(${c.ID}, false)">Guardar Cambios</button>
+        `;
+      }
+    }
+
+    async function guardarEdicionAdmin(id, soloImagen) {
+      const data = soloImagen
+        ? { "Imagen": document.getElementById("edit-img-val").value }
+        : {
+            "Nombre de la Carta": document.getElementById("ed-Nombre").value,
+            "Código de Expansión": document.getElementById("ed-Codigo").value,
+            "Arquetipo / Motor": document.getElementById("ed-Arquetipo").value,
+            "Estatus Banlist": document.getElementById("ed-Banlist").value,
+            "Ubicacion": document.getElementById("ed-Ubicacion").value,
+            "Descripcion": document.getElementById("ed-Desc").value
+          };
+      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "update", sheet: "Inventario", idColumn: "ID", idValue: id, data }) });
+      alert("¡Cambios guardados en Google Sheets!");
+      document.getElementById("admin-dynamic-area").classList.remove("active");
+      await cargarDatos();
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
