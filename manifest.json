@@ -1,7 +1,11 @@
 {
+  "id": "./index.html",
   "name": "Millennium Nexus Duel Vault",
   "short_name": "Millennium Nexus",
   "description": "Inventario personal y gestor de mazos de Yu-Gi-Oh! conectado a la nube.",
+  "lang": "es",
+  "dir": "ltr",
+  "categories": ["entertainment", "utilities"],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -20,6 +24,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Millennium Nexus Duel Vault"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Millennium Nexus Duel Vault"
     }
   ]
 }
