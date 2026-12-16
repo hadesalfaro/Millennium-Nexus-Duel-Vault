@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.hadesalfaro.twa",
+        "sha256_cert_fingerprints": ["FD:8A:85:C0:18:98:BF:D2:7A:93:1C:79:F4:59:83:11:A8:3C:24:27:E0:23:9A:74:8B:B5:95:DF:C5:40:77:73"]
+      }
+    }]
