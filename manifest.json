@@ -1,20 +1,21 @@
 {
   "name": "Millennium Nexus Duel Vault",
   "short_name": "Millennium Nexus",
-  "start_url": "./index.html",
+  "start_url": "https://github.io",
+  "scope": "https://github.io",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b0d17",
   "theme_color": "#0b0d17",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "https://github.io",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "https://github.io",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
