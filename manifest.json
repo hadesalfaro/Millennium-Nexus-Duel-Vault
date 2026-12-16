@@ -1,6 +1,7 @@
 {
   "name": "Millennium Nexus Duel Vault",
   "short_name": "Millennium Nexus",
+  "description": "Inventario personal y gestor de mazos de Yu-Gi-Oh! conectado a la nube.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
