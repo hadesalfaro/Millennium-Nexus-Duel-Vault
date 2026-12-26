@@ -99,7 +99,11 @@
 
     <div id="view-lobby" class="view-section active"><div class="lobby-grid" id="lobby-grid"></div></div>
 
-    <div id="view-inventario" class="view-section">
+ <div id="view-inventario" class="view-section">
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="text" id="buscar-inv-nombre" placeholder="🔍 Buscar carta por nombre..." oninput="ordenarInventario()" style="flex:1; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:15px;" />
+        <button onclick="document.getElementById('buscar-inv-nombre').value=''; ordenarInventario();" title="Limpiar búsqueda" style="padding:0 14px; border-radius:8px; border:none; background:#ef4444; color:#fff; font-weight:bold; cursor:pointer;">✕</button>
+      </div>
       <button class="btn-filter-toggle" id="btn-toggle-inv" onclick="toggleFiltro('panel-inv','btn-toggle-inv')">⇅ Mostrar Orden</button>
       <div class="filter-panel" id="panel-inv">
         <select id="orden-inv-campo" onchange="ordenarInventario()">
@@ -202,14 +206,13 @@
        const API_URL = "https://script.google.com/macros/s/AKfycbyZvYPNEY1Uyj0YcvFoexyBiUsv6NFUOInHc1Z11u8anvbG17EpAzd25lhGXQWzBOoC/exec";
     let appData = { inventario: [], buscadas: [] };
     let cartaSel = null;
-
     const MODULOS = [
-      { titulo: "Buscador", img: "buscador.jpeg", vista: "inventario", abrir: false },
       { titulo: "Inventario", img: "inventario.jpeg", vista: "inventario", abrir: false },
       { titulo: "Mis Decks", img: "Mis Decks.jpeg", vista: "decks", abrir: false },
       { titulo: "Calculadora", img: "Calculadora.jpg", vista: "calculadora", abrir: false },
       { titulo: "Cartas Buscadas", img: "Cartas Buscadas.jpeg", vista: "buscadas", abrir: false }
     ];
+
 
      function iniciarPortada() {
       const splash = document.getElementById("splash-screen");
@@ -314,7 +317,8 @@
       llenar("fb-arquetipo", "Arquetipo / Motor", appData.buscadas);
     }
 
-      function ordenarInventario() {
+         function ordenarInventario() {
+      const busqueda = (document.getElementById("buscar-inv-nombre")?.value || "").trim().toLowerCase();
       const campo = document.getElementById("orden-inv-campo").value;
       const dir = document.getElementById("orden-inv-dir").value;
       const mapaColumnas = {
@@ -328,7 +332,11 @@
       };
       const col = mapaColumnas[campo];
 
-      const res = [...appData.inventario].sort((a, b) => {
+      const filtradas = appData.inventario.filter(c =>
+        !busqueda || String(c["Nombre de la Carta"] || "").toLowerCase().includes(busqueda)
+      );
+
+      const res = filtradas.sort((a, b) => {
         const valA = a[col] ?? "";
         const valB = b[col] ?? "";
         const comp = String(valA).localeCompare(String(valB), 'es', { numeric: true, sensitivity: 'base' });
