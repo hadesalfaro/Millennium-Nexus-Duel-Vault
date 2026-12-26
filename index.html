@@ -100,18 +100,23 @@
     <div id="view-lobby" class="view-section active"><div class="lobby-grid" id="lobby-grid"></div></div>
 
     <div id="view-inventario" class="view-section">
-      <button class="btn-filter-toggle" id="btn-toggle-inv" onclick="toggleFiltro('panel-inv','btn-toggle-inv')">🔍 Mostrar Filtros</button>
+      <button class="btn-filter-toggle" id="btn-toggle-inv" onclick="toggleFiltro('panel-inv','btn-toggle-inv')">⇅ Mostrar Orden</button>
       <div class="filter-panel" id="panel-inv">
-        <input type="text" id="f-nombre" placeholder="Nombre de la carta..." oninput="filtrarInventario()" />
-        <input type="text" id="f-codigo" placeholder="Código de expansión..." oninput="filtrarInventario()" />
-        <select id="f-tipo" onchange="filtrarInventario()"><option value="">Tipo de Carta (Todos)</option></select>
-        <select id="f-subtipo" onchange="filtrarInventario()"><option value="">Subtipo / Marco (Todos)</option></select>
-        <select id="f-monstruo" onchange="filtrarInventario()"><option value="">Tipo de Monstruo (Todos)</option></select>
-        <select id="f-atributo" onchange="filtrarInventario()"><option value="">Atributo (Todos)</option></select>
-        <select id="f-nivel" onchange="filtrarInventario()"><option value="">Nivel / Rango / Link (Todos)</option></select>
-        <select id="f-arquetipo" onchange="filtrarInventario()"><option value="">Arquetipo / Motor (Todos)</option></select>
-        <button class="btn-clear" onclick="limpiarFiltrosInv()">Limpiar Filtros</button>
+        <select id="orden-inv-campo" onchange="ordenarInventario()">
+          <option value="nombre">Ordenar por: Nombre</option>
+          <option value="arquetipo">Ordenar por: Arquetipo</option>
+          <option value="nivel">Ordenar por: Nivel</option>
+          <option value="tipo">Ordenar por: Tipo</option>
+          <option value="atributo">Ordenar por: Atributo</option>
+          <option value="monstruo">Ordenar por: Tipo de Monstruo</option>
+          <option value="codigo">Ordenar por: Código de Expansión</option>
+        </select>
+        <select id="orden-inv-dir" onchange="ordenarInventario()">
+          <option value="asc">Dirección: Ascendente (A - Z / 0 - 9)</option>
+          <option value="desc">Dirección: Descendente (Z - A / 9 - 0)</option>
+        </select>
       </div>
+
       <div class="cards-count" id="inv-count">Cargando cartas...</div>
       <div class="cards-grid" id="inv-grid"></div>
     </div>
@@ -245,7 +250,7 @@
       setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
     }
 
-    function irVista(v, t = "Millennium Nexus", abrir = false) {
+       function irVista(v, t = "Millennium Nexus", abrir = false) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
       document.getElementById("view-" + v).classList.add("active");
       document.getElementById("view-title").innerText = t;
@@ -253,9 +258,10 @@
       if (v === "inventario") {
         const pan = document.getElementById("panel-inv"), btn = document.getElementById("btn-toggle-inv");
         pan.classList.toggle("open", abrir);
-        btn.innerText = abrir ? "▲ Ocultar Filtros" : "🔍 Mostrar Filtros";
-        filtrarInventario();
+        btn.innerText = abrir ? "▲ Ocultar Orden" : "⇅ Mostrar Orden";
+        ordenarInventario();
       }
+
       if (v === "buscadas") {
         document.getElementById("panel-bus").classList.remove("open");
         document.getElementById("btn-toggle-bus").innerText = "🔍 Mostrar Filtros";
@@ -267,10 +273,13 @@
       }
     }
 
-    function toggleFiltro(pId, bId) {
+       function toggleFiltro(pId, bId) {
       const p = document.getElementById(pId), b = document.getElementById(bId);
       p.classList.toggle("open");
-      b.innerText = p.classList.contains("open") ? "▲ Ocultar Filtros" : "🔍 Mostrar Filtros";
+      const esOrden = pId === "panel-inv";
+      b.innerText = p.classList.contains("open")
+        ? (esOrden ? "▲ Ocultar Orden" : "▲ Ocultar Filtros")
+        : (esOrden ? "⇅ Mostrar Orden" : "🔍 Mostrar Filtros");
     }
 
     function cardHTML(c, esBuscada) {
@@ -287,49 +296,49 @@
         appData.inventario = (raw.inventario || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
         appData.buscadas = (raw.buscadas || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
         poblarSelects();
-        filtrarInventario();
+        ordenarInventario();
         filtrarBuscadas();
       } catch (e) { console.error(e); }
     }
 
-    function poblarSelects() {
+        function poblarSelects() {
       const llenar = (id, campo, lista) => {
         const sel = document.getElementById(id);
+        if (!sel) return;
         sel.innerHTML = `<option value="">${sel.options[0].text}</option>`;
         [...new Set(lista.map(c => c[campo]).filter(Boolean))].sort().forEach(v => {
           const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o);
         });
       };
-      llenar("f-tipo", "Tipo de Carta", appData.inventario);
-      llenar("f-subtipo", "Subtipo / Marco", appData.inventario);
-      llenar("f-monstruo", "Tipo de Monstruo", appData.inventario);
-      llenar("f-atributo", "Atributo", appData.inventario);
-      llenar("f-nivel", "Nivel / Rango / Link", appData.inventario);
-      llenar("f-arquetipo", "Arquetipo / Motor", appData.inventario);
       llenar("fb-tipo", "Tipo de Carta", appData.buscadas);
       llenar("fb-arquetipo", "Arquetipo / Motor", appData.buscadas);
     }
-    function filtrarInventario() {
-      const nom = document.getElementById("f-nombre").value.toLowerCase();
-      const cod = document.getElementById("f-codigo").value.toLowerCase();
-      const tip = document.getElementById("f-tipo").value, sub = document.getElementById("f-subtipo").value;
-      const mon = document.getElementById("f-monstruo").value, atr = document.getElementById("f-atributo").value;
-      const niv = document.getElementById("f-nivel").value, arq = document.getElementById("f-arquetipo").value;
-      const res = appData.inventario.filter(c =>
-        (!nom || String(c["Nombre de la Carta"]).toLowerCase().includes(nom)) &&
-        (!cod || String(c["Código de Expansión"]).toLowerCase().includes(cod)) &&
-        (!tip || c["Tipo de Carta"] === tip) && (!sub || c["Subtipo / Marco"] === sub) &&
-        (!mon || c["Tipo de Monstruo"] === mon) && (!atr || c["Atributo"] === atr) &&
-        (!niv || c["Nivel / Rango / Link"] === niv) && (!arq || c["Arquetipo / Motor"] === arq)
-      );
+
+      function ordenarInventario() {
+      const campo = document.getElementById("orden-inv-campo").value;
+      const dir = document.getElementById("orden-inv-dir").value;
+      const mapaColumnas = {
+        nombre: "Nombre de la Carta",
+        arquetipo: "Arquetipo / Motor",
+        nivel: "Nivel / Rango / Link",
+        tipo: "Tipo de Carta",
+        atributo: "Atributo",
+        monstruo: "Tipo de Monstruo",
+        codigo: "Código de Expansión"
+      };
+      const col = mapaColumnas[campo];
+
+      const res = [...appData.inventario].sort((a, b) => {
+        const valA = a[col] ?? "";
+        const valB = b[col] ?? "";
+        const comp = String(valA).localeCompare(String(valB), 'es', { numeric: true, sensitivity: 'base' });
+        return dir === "asc" ? comp : -comp;
+      });
+
       document.getElementById("inv-count").innerText = `Mostrando ${res.length} de ${appData.inventario.length} cartas`;
       document.getElementById("inv-grid").innerHTML = res.map(c => cardHTML(c, false)).join("");
     }
 
-    function limpiarFiltrosInv() {
-      ["f-nombre","f-codigo","f-tipo","f-subtipo","f-monstruo","f-atributo","f-nivel","f-arquetipo"].forEach(id => document.getElementById(id).value = "");
-      filtrarInventario();
-    }
 
     function filtrarBuscadas() {
       const nom = document.getElementById("fb-nombre").value.toLowerCase();
