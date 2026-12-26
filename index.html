@@ -765,6 +765,7 @@
   }
 
   window.addEventListener("load", () => {
+    inicializarMazoLobby();
     history.replaceState({ trampaSalida: true }, "");
     history.pushState({ vista: "lobby" }, "");
   });
