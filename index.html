@@ -253,18 +253,26 @@
       setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
     }
 
-       function irVista(v, t = "Millennium Nexus", abrir = false) {
+        function irVista(v, t = "Millennium Nexus", abrir = false, desdeHistorial = false) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
       document.getElementById("view-" + v).classList.add("active");
       document.getElementById("view-title").innerText = t;
       document.getElementById("btn-back").style.display = v === "lobby" ? "none" : "inline-block";
+
+      if (!desdeHistorial) {
+        if (v === "lobby") {
+          history.replaceState({ vista: "lobby" }, "");
+        } else {
+          history.pushState({ vista: v, titulo: t }, "");
+        }
+      }
+
       if (v === "inventario") {
         const pan = document.getElementById("panel-inv"), btn = document.getElementById("btn-toggle-inv");
         pan.classList.toggle("open", abrir);
         btn.innerText = abrir ? "▲ Ocultar Orden" : "⇅ Mostrar Orden";
         ordenarInventario();
       }
-
       if (v === "buscadas") {
         document.getElementById("panel-bus").classList.remove("open");
         document.getElementById("btn-toggle-bus").innerText = "🔍 Mostrar Filtros";
@@ -275,6 +283,14 @@
         document.getElementById("decks-grid").innerHTML = enDecks.map(c => cardHTML(c, false)).join("");
       }
     }
+
+    window.addEventListener("popstate", () => {
+      const estaEnLobby = document.getElementById("view-lobby")?.classList.contains("active");
+      if (!estaEnLobby) {
+        irVista("lobby", "Millennium Nexus", false, true);
+      }
+    });
+
 
        function toggleFiltro(pId, bId) {
       const p = document.getElementById(pId), b = document.getElementById(bId);
