@@ -195,30 +195,32 @@
     </div>
 
     <!-- 6. CENTRO DE ADMINISTRACIÓN -->
-    <div id="view-admin" class="view-section">
-      <div class="admin-box">
-        <div id="admin-login" class="admin-form active">
-          <h3>Acceso de Administrador</h3>
-          <input type="password" id="admin-pin-input" placeholder="Ingresa tu PIN secreto..." inputmode="numeric" />
-          <button class="btn-save" onclick="verificarPIN()">Desbloquear Panel</button>
+        <!-- 6. CENTRO DE ADMINISTRACIÓN (PANTALLA COMPLETA CON VIDEO EN LOOP) -->
+    <div id="view-admin" class="view-section" style="padding:0; position:fixed; inset:0; width:100vw; height:100dvh; overflow:hidden; background:#0b0d17;">
+      <!-- Video en loop de fondo -->
+      <video src="admin_v2.mp4" autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center top; z-index:1;"></video>
+
+      <!-- Barra superior discreta solo con botón de volver -->
+      <div style="position:relative; z-index:10; display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:linear-gradient(rgba(5,8,17,0.85), transparent);">
+        <span style="color:#ffd700; font-weight:800; font-size:13px; letter-spacing:1px; text-shadow:0 2px 6px #000;">⚙️ MODO ADMIN</span>
+        <button onclick="cerrarSesionAdmin()" style="background:rgba(15,23,42,0.85); border:1px solid #d4af37; color:#ffd700; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">← Salir al Lobby</button>
+      </div>
+
+      <!-- Panel inferior semitransparente para no tapar al personaje -->
+      <div id="admin-panel" style="position:absolute; bottom:0; left:0; right:0; z-index:10; max-height:78dvh; overflow-y:auto; padding:14px 16px 22px; background:linear-gradient(transparent, rgba(7,10,22,0.92) 18%, rgba(7,10,22,0.98)); display:flex; flex-direction:column; gap:10px;">
+        <div class="admin-menu-grid" style="gap:8px;">
+          <button class="btn-admin-opt" style="padding:10px 8px; font-size:12px; background:rgba(20,26,54,0.85); backdrop-filter:blur(4px);" onclick="abrirSubAdmin('form-add-inv')">➕ Agregar Carta</button>
+          <button class="btn-admin-opt" style="padding:10px 8px; font-size:12px; background:rgba(20,26,54,0.85); backdrop-filter:blur(4px);" onclick="abrirSubAdmin('form-add-bus')">🔍 Agregar Buscada</button>
+          <button class="btn-admin-opt" style="padding:10px 8px; font-size:12px; background:rgba(20,26,54,0.85); backdrop-filter:blur(4px);" onclick="abrirSubAdmin('form-edit-inv')">✏️ Modificar Datos</button>
+          <button class="btn-admin-opt" style="padding:10px 8px; font-size:12px; background:rgba(20,26,54,0.85); backdrop-filter:blur(4px);" onclick="abrirSubAdmin('form-img-inv')">🖼️ Cambiar Imagen</button>
+          <button class="btn-admin-opt" style="padding:10px 8px; font-size:12px; background:rgba(20,26,54,0.85); backdrop-filter:blur(4px);" onclick="abrirSubAdmin('form-del-inv')">🗑️ Borrar Carta</button>
+          <button class="btn-admin-opt danger" style="padding:10px 8px; font-size:12px; grid-column:span 1; background:rgba(60,15,25,0.85); backdrop-filter:blur(4px);" onclick="cerrarSesionAdmin()">🔒 Cerrar Admin</button>
         </div>
 
-        <div id="admin-panel" style="display:none; flex-direction:column; gap:14px;">
-          <div class="admin-menu-grid">
-            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-add-inv')">➕ Agregar Carta</button>
-            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-add-bus')">🔍 Agregar Buscada</button>
-            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-edit-inv')">✏️ Modificar Datos</button>
-            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-img-inv')">🖼️ Cambiar Imagen</button>
-            <button class="btn-admin-opt" onclick="abrirSubAdmin('form-del-inv')">🗑️ Borrar Carta</button>
-            <button class="btn-admin-opt danger" onclick="cerrarSesionAdmin()">🔒 Cerrar Sesión Admin</button>
-          </div>
-
-                    <!-- FORMULARIO AGREGAR / MODIFICAR / IMAGEN -->
-          <div id="admin-dynamic-area" class="admin-form"></div>
-        </div>
+        <!-- Área dinámica donde se despliegan los formularios -->
+        <div id="admin-dynamic-area" class="admin-form" style="background:rgba(11,15,32,0.95); backdrop-filter:blur(6px);"></div>
       </div>
     </div>
-  </div>
 
   <div id="card-modal" onclick="if(event.target===this)cerrarModal()">
     <div class="modal-box">
@@ -288,7 +290,7 @@
       document.getElementById("view-" + v).classList.add("active");
 
       const header = document.getElementById("avatar-header");
-      if (v === "lobby") {
+      if (v === "lobby" || v === "admin") {
         header.style.display = "none";
       } else {
         header.style.display = "flex";
@@ -450,27 +452,25 @@
    const PIN_SECRETO = "2507";
     let adminLogueado = false;
 
-    function verificarPIN() {
-      const val = document.getElementById("admin-pin-input").value;
-      if (val === PIN_SECRETO) {
+        function verificarPIN() {
+      const input = document.getElementById("admin-pin-input");
+      if (input.value === PIN_SECRETO) {
         adminLogueado = true;
-        document.getElementById("admin-pin-input").value = "";
-        document.getElementById("admin-login").classList.remove("active");
-        document.getElementById("admin-panel").style.display = "flex";
-        document.getElementById("btn-lock-icon").innerText = "🔓";
+        input.value = "";
+        document.getElementById("admin-pin-modal").style.display = "none";
+        irVista("admin", "Administración");
       } else {
         alert("PIN incorrecto");
+        input.value = "";
       }
     }
 
     function cerrarSesionAdmin() {
       adminLogueado = false;
-      document.getElementById("admin-panel").style.display = "none";
       document.getElementById("admin-dynamic-area").classList.remove("active");
-      document.getElementById("admin-login").classList.add("active");
-      document.getElementById("btn-lock-icon").innerText = "🔒";
       irVista("lobby");
     }
+
 
     function autocompletarCarta(nombre) {
       const existente = appData.inventario.find(c => String(c["Nombre de la Carta"]).toLowerCase() === nombre.trim().toLowerCase());
@@ -752,12 +752,17 @@
     }
   }
 
-  function registrarToqueAdmin() {
+   function registrarToqueAdmin() {
     toquesAdmin++;
     clearTimeout(timerAdmin);
     if (toquesAdmin >= 3) {
       toquesAdmin = 0;
-      irVista("admin", "Administración");
+      if (adminLogueado) {
+        irVista("admin", "Administración");
+      } else {
+        document.getElementById("admin-pin-modal").style.display = "flex";
+        setTimeout(() => document.getElementById("admin-pin-input").focus(), 100);
+      }
     } else {
       timerAdmin = setTimeout(() => { toquesAdmin = 0; }, 1200);
     }
@@ -787,5 +792,20 @@
     };
   }
 </script>
+      function registrarToqueAdmin() {
+    toquesAdmin++;
+    clearTimeout(timerAdmin);
+    if (toquesAdmin >= 3) {
+      toquesAdmin = 0;
+      if (adminLogueado) {
+        irVista("admin", "Administración");
+      } else {
+        document.getElementById("admin-pin-modal").style.display = "flex";
+        setTimeout(() => document.getElementById("admin-pin-input").focus(), 100);
+      }
+    } else {
+      timerAdmin = setTimeout(() => { toquesAdmin = 0; }, 1200);
+    }
+  }
 </body>
 </html>
