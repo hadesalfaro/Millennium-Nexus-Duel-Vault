@@ -792,20 +792,19 @@
     };
   }
 </script>
-      function registrarToqueAdmin() {
-    toquesAdmin++;
-    clearTimeout(timerAdmin);
-    if (toquesAdmin >= 3) {
-      toquesAdmin = 0;
-      if (adminLogueado) {
-        irVista("admin", "Administración");
-      } else {
-        document.getElementById("admin-pin-modal").style.display = "flex";
-        setTimeout(() => document.getElementById("admin-pin-input").focus(), 100);
-      }
-    } else {
-      timerAdmin = setTimeout(() => { toquesAdmin = 0; }, 1200);
-    }
-  }
+
+<!-- Modal flotante de PIN antes de entrar a Admin -->
+<div id="admin-pin-modal" style="display:none; position:fixed; inset:0; background:rgba(5,8,17,0.88); z-index:9998; align-items:center; justify-content:center; backdrop-filter:blur(5px);">
+  <div style="background:#0f172a; border:2px solid #d4af37; border-radius:14px; padding:22px; width:85%; max-width:320px; text-align:center; box-shadow:0 0 25px rgba(212,175,55,0.4);">
+    <h3 style="margin:0 0 8px; color:#ffd700; font-size:17px; letter-spacing:1px;">ACCESO RESTRINGIDO</h3>
+    <p style="margin:0 0 14px; font-size:13px; color:#cbd5e1;">Ingresa tu PIN para abrir el panel:</p>
+    <input type="password" id="admin-pin-input" placeholder="PIN secreto..." inputmode="numeric" style="width:100%; padding:11px; border-radius:8px; border:1px solid #d4af37; background:#050811; color:#fff; font-size:16px; text-align:center; margin-bottom:14px;" />
+    <div style="display:flex; gap:10px;">
+      <button onclick="document.getElementById('admin-pin-modal').style.display='none'; document.getElementById('admin-pin-input').value='';" style="flex:1; padding:10px; border:none; border-radius:8px; background:#334155; color:#fff; font-weight:bold; cursor:pointer;">Cancelar</button>
+      <button onclick="verificarPIN()" style="flex:1; padding:10px; border:none; border-radius:8px; background:#d4af37; color:#0b0d17; font-weight:bold; cursor:pointer;">Entrar</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
