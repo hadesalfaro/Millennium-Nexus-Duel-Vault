@@ -969,60 +969,66 @@ const hl = (pend && (pend.tipo === "summon" || pend.tipo === "set_m") && !slot) 
 if (!slot) return <div class="duel-slot ${hl}" onclick="clickZonaJugador('M', ${i})">M${i + 1}</div>;
 const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
 return <div class="duel-slot ${slot.pos === "DEF" ? "def" : ""}" onclick="clickZonaJugador('M', ${i})"><img src="${imgSrc}" /></div>;
-}).join("");
-document.getElementById("player-st-zones").innerHTML = duel.player.stZones.map((slot, i) => {
-const hl = (pend && pend.tipo === "st" && !slot) ? "highlight" : "";
+}).join(""); && pend.tipo === "st" && !slot) ? "highlight" : "";
 if (!slot) return <div class="duel-slot ${hl}" onclick="clickZonaJugador('ST', ${i})">M/T ${i + 1}</div>;
 const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-return <div class="duel-slot" onclick="clickZonaJugador('ST', ${i})"><img src="${imgSrc}" /></div>;
+return <div class
+document.getElementById("player-st-zones").innerHTML = duel.player.stZones.map((slot, i) => {
+const hl = (pend="duel-slot" onclick="clickZonaJugador('ST', ${i})"><img src="${imgSrc}" /></div>;
 }).join("");
 // Dibujar Zonas IA (5..1 vista espejo)
 document.getElementById("ai-m-zones").innerHTML = [...duel.ai.mZones].reverse().map((slot, i) => {
-if (!slot) return <div class="duel-slot">M${5 - i}</div>;
-const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-return <div class="duel-slot ${slot.pos === "DEF" ? "def" : ""}" onclick='abrirModal(${JSON.stringify(slot.card).replace(/'/g, "'")}, false)'><img src="${imgSrc}" /></div>;
+  if (!slot) return `<div class="duel-slot">M${5 - i}</div>`;
+  const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
+  return `<div class="duel-slot ${slot.pos === "DEF" ? "def" : ""}" onclick='abrirModal(${JSON.stringify(slot.card).replace(/'/g, "&#39;")}, false)'><img src="${imgSrc}" /></div>`;
 }).join("");
+
 document.getElementById("ai-st-zones").innerHTML = [...duel.ai.stZones].reverse().map((slot, i) => {
-if (!slot) return <div class="duel-slot">M/T ${5 - i}</div>;
-const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-return <div class="duel-slot"><img src="${imgSrc}" /></div>;
+  if (!slot) return `<div class="duel-slot">M/T ${5 - i}</div>`;
+  const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
+  return `<div class="duel-slot"><img src="${imgSrc}" /></div>`;
 }).join("");
+
 // Dibujar Mano del Jugador
-document.getElementById("player-hand-bar").innerHTML = duel.player.hand.map((c, idx) => <div onclick="seleccionarCartaMano(${idx})" style="flex-shrink:0; width:56px; height:80px; border-radius:6px; overflow:hidden; border:1px solid #ffd700; cursor:pointer; position:relative;"> <img src="${c.Imagen || 'carta_dorso_v2.jpg'}" style="width:100%; height:100%; object-fit:cover;" /> </div>).join("");
+document.getElementById("player-hand-bar").innerHTML = duel.player.hand.map((c, idx) => `<div onclick="seleccionarCartaMano(${idx})" style="flex-shrink:0; width:56px; height:80px; border-radius:6px; overflow:hidden; border:1px solid #ffd700; cursor:pointer; position:relative;"><img src="${c.Imagen || 'carta_dorso_v2.jpg'}" style="width:100%; height:100%; object-fit:cover;" /></div>`).join("");
 }
+
 // Guardar nueva regla o corrección directamente en IA_Reglas_Cartas (8 columnas)
 async function abrirModalEnsenarRegla() {
-const cartaEjemplo = prompt("¿Qué carta o mecánica falló? (Escribe el nombre de la carta o 'General'):");
-if (!cartaEjemplo) return;
-const nombreRegla = prompt("Título corto de la regla (ej. Invocación Fusión Branded):");
-if (!nombreRegla) return;
-const condicion = prompt("Condición de activación (¿Cuándo ocurre?):");
-if (!condicion) return;
-const accion = prompt("Acción obligatoria del motor (¿Qué debe hacer exactamente la IA?):");
-if (!accion) return;
-const siguienteNum = (appData.reglas?.length || 0) + 1;
-const nuevaRegla = {
-"ID_Regla": "R" + String(siguienteNum).padStart(3, "0"),
-"Version": "v1.0",
-"Categoria": "Aprendizaje IA",
-"Nombre_Regla": nombreRegla,
-"Condicion_Activacion": condicion,
-"Accion_Obligatoria_Motor": accion,
-"Carta_Ejemplo": cartaEjemplo,
-"Estado": "Activa"
-};
-logDuelo(⏳ Guardando regla ${nuevaRegla.ID_Regla} en Google Sheets...);
-try {
-await fetch(API_URL, {
-method: "POST",
-body: JSON.stringify({ action: "add", sheet: "IA_Reglas_Cartas", data: nuevaRegla })
-});
-appData.reglas.push(nuevaRegla);
-logDuelo(✅ Regla <b>${nuevaRegla.ID_Regla}: ${nombreRegla}</b> guardada en IA_Reglas_Cartas.);
-} catch (e) {
-logDuelo("❌ Error al guardar la regla en Sheets.");
+  const cartaEjemplo = prompt("¿Qué carta o mecánica falló? (Escribe el nombre de la carta o 'General'):");
+  if (!cartaEjemplo) return;
+  const nombreRegla = prompt("Título corto de la regla (ej. Invocación Fusión Branded):");
+  if (!nombreRegla) return;
+  const condicion = prompt("Condición de activación (¿Cuándo ocurre?):");
+  if (!condicion) return;
+  const accion = prompt("Acción obligatoria del motor (¿Qué debe hacer exactamente la IA?):");
+  if (!accion) return;
+
+  const siguienteNum = (appData.reglas?.length || 0) + 1;
+  const nuevaRegla = {
+    "ID_Regla": "R" + String(siguienteNum).padStart(3, "0"),
+    "Version": "v1.0",
+    "Categoria": "Aprendizaje IA",
+    "Nombre_Regla": nombreRegla,
+    "Condicion_Activacion": condicion,
+    "Accion_Obligatoria_Motor": accion,
+    "Carta_Ejemplo": cartaEjemplo,
+    "Estado": "Activa"
+  };
+
+  logDuelo(`⏳ Guardando regla ${nuevaRegla.ID_Regla} en Google Sheets...`);
+  try {
+    await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "add", sheet: "IA_Reglas_Cartas", data: nuevaRegla })
+    });
+    appData.reglas.push(nuevaRegla);
+    logDuelo(`✅ Regla <b>${nuevaRegla.ID_Regla}: ${nombreRegla}</b> guardada en IA_Reglas_Cartas.`);
+  } catch (e) {
+    logDuelo("❌ Error al guardar la regla en Sheets.");
+  }
 }
-}
+
        async function cargarDatos() {
       try {
         const res = await fetch(API_URL + "?action=getAll");
@@ -1163,10 +1169,10 @@ logDuelo("❌ Error al guardar la regla en Sheets.");
     function abrirSubAdmin(tipo) {
       const area = document.getElementById("admin-dynamic-area");
       area.classList.add("active");
-
+-add-inv";
+        const opcionesNombres = [...n
       if (tipo === "form-add-inv" || tipo === "form-add-bus") {
-        const esInv = tipo === "form-add-inv";
-        const opcionesNombres = [...new Set(appData.inventario.map(c => c["Nombre de la Carta"]))].sort().map(n => `<option value="${n}">`).join("");
+        const esInv = tipo === "formew Set(appData.inventario.map(c => c["Nombre de la Carta"]))].sort().map(n => `<option value="${n}">`).join("");
         area.innerHTML = `
           <h3>${esInv ? "➕ Nueva Carta en Inventario" : "🔍 Nueva Carta Buscada"}</h3>
           <datalist id="lista-nombres-ygo">${opcionesNombres}</datalist>
@@ -1236,13 +1242,13 @@ logDuelo("❌ Error al guardar la regla en Sheets.");
         </div>
       `).join("");
     }
+        if (!confirm(`¿Seguro que deseas borrar la carta #${c.ID} "${c["Nombre de la Carta"]}"?`)) return;
+        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "delete", sheet: "Inventario", idColumn: "ID", idValue: c.ID }) });
+        alert("Carta eliminada.");
 
     async function ejecutarAccionAdmin(c, modo) {
       const box = document.getElementById("adm-edit-form-box");
       if (modo === "form-del-inv") {
-        if (!confirm(`¿Seguro que deseas borrar la carta #${c.ID} "${c["Nombre de la Carta"]}"?`)) return;
-        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "delete", sheet: "Inventario", idColumn: "ID", idValue: c.ID }) });
-        alert("Carta eliminada.");
         document.getElementById("admin-dynamic-area").classList.remove("active");
         await cargarDatos();
            } else if (modo === "form-img-inv") {
