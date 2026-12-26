@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "io.github.hadesalfaro.twa",
-        "sha256_cert_fingerprints": ["FD:8A:85:C0:18:98:BF:D2:7A:93:1C:79:F4:59:83:11:A8:3C:24:27:E0:23:9A:74:8B:B5:95:DF:C5:40:77:73"]
+        "sha256_cert_fingerprints": ["9E:5D:F8:9D:33:D7:67:17:F7:2B:5B:AE:57:EF:4A:1A:F2:24:F0:1B:E5:B7:25:84:A8:28:6B:2D:5C:42:89:57"]
       }
     }]
