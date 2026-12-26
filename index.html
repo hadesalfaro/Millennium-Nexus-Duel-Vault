@@ -259,32 +259,41 @@
       setTimeout(() => { splash.style.display = "none"; }, 500);
     }
 
-    function activarVinculo() {
+       function activarVinculo() {
       const btn = document.getElementById("btn-nexus");
       const vEspera = document.getElementById("video-espera");
       const vTunel = document.getElementById("video-tunel");
-      if (btn) btn.style.display = "none";
+      if (btn) btn.style.setProperty("display", "none", "important");
       if (vEspera) {
         vEspera.pause();
-        vEspera.muted = true;
         vEspera.style.display = "none";
       }
-      vTunel.style.display = "block";
-      vTunel.muted = false;
-      vTunel.currentTime = 0;
-      vTunel.onended = entrarAlLobby;
-      vTunel.play().catch(() => {});
-      setTimeout(entrarAlLobby, 3800);
+      if (vTunel && vTunel.getAttribute("src")) {
+        vTunel.style.display = "block";
+        vTunel.muted = true;
+        vTunel.currentTime = 0;
+        vTunel.onended = entrarAlLobby;
+        vTunel.play().catch(() => entrarAlLobby());
+        setTimeout(entrarAlLobby, 2800);
+      } else {
+        entrarAlLobby();
+      }
     }
 
     function entrarAlLobby() {
       const p = document.getElementById("portada-screen");
-      if (p.style.display === "none") return;
-      p.style.opacity = "0";
-      setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
+      const app = document.getElementById("app-container");
+      if (p) {
+        p.style.opacity = "0";
+        p.style.pointerEvents = "none";
+      }
+      if (app) app.style.display = "flex";
+      setTimeout(() => {
+        if (p) p.style.display = "none";
+      }, 500);
     }
-
-            const FRASES_AVATAR = {
+  
+     const FRASES_AVATAR = {
       inventario: "¡Aquí tienes tu bóveda de cartas! Busca o acomoda tu colección.",
       decks: "Prepara tus estrategias y revisa las cartas asignadas a tus mazos.",
       calculadora: "Controla los Puntos de Vida del duelo con precisión.",
