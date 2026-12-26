@@ -613,15 +613,21 @@
 </div>
 
 <script>
-  // Crea un estado base para detectar "Atrás" en el Lobby
-  window.addEventListener("load", () => {
-    history.replaceState({ base: true }, "");
-    history.pushState({ vista: "lobby" }, "");
-  });
+   // Crea un colchón doble para detectar "Atrás" en el Lobby sin que Android cierre la app
+  function asegurarHistorialLobby() {
+    if (!history.state || !history.state.trampaSalida) {
+      history.replaceState({ base: true }, "");
+      history.pushState({ vista: "lobby", trampaSalida: true }, "");
+    }
+  }
+
+  window.addEventListener("load", asegurarHistorialLobby);
+  document.addEventListener("touchstart", asegurarHistorialLobby, { passive: true });
+  document.addEventListener("click", asegurarHistorialLobby, { passive: true });
 
   function cancelarSalida() {
     document.getElementById("exit-modal").classList.remove("show");
-    history.pushState({ vista: "lobby" }, "");
+    history.pushState({ vista: "lobby", trampaSalida: true }, "");
   }
 
   function confirmarSalida() {
@@ -634,5 +640,6 @@
     }, 650);
   }
 </script>
+
 </body>
 </html>
