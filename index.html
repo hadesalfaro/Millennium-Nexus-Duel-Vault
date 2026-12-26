@@ -73,7 +73,7 @@
 </head>
 <script>
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js");
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
   }
 </script>
 <body>
@@ -259,25 +259,10 @@
       setTimeout(() => { splash.style.display = "none"; }, 500);
     }
 
-       function activarVinculo() {
+          function activarVinculo() {
       const btn = document.getElementById("btn-nexus");
-      const vEspera = document.getElementById("video-espera");
-      const vTunel = document.getElementById("video-tunel");
       if (btn) btn.style.setProperty("display", "none", "important");
-      if (vEspera) {
-        vEspera.pause();
-        vEspera.style.display = "none";
-      }
-      if (vTunel && vTunel.getAttribute("src")) {
-        vTunel.style.display = "block";
-        vTunel.muted = true;
-        vTunel.currentTime = 0;
-        vTunel.onended = entrarAlLobby;
-        vTunel.play().catch(() => entrarAlLobby());
-        setTimeout(entrarAlLobby, 2800);
-      } else {
-        entrarAlLobby();
-      }
+      entrarAlLobby();
     }
 
     function entrarAlLobby() {
