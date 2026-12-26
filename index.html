@@ -352,8 +352,9 @@
       return `<div class="card-item" onclick='abrirModal(${jsonStr},${esBuscada})'><img src="${c.Imagen || ''}" loading="lazy" /><div class="card-item-info"><div class="card-item-title">${c["Nombre de la Carta"]}</div><div class="card-item-sub">${sub || ""}</div></div></div>`;
     }
 
-    async function cargarDatos() {
-    2. inicializarMazoLobby();
+       async function cargarDatos() {
+      inicializarMazoLobby();
+      try {
         const res = await fetch(API_URL + "?action=getAll");
         const raw = await res.json();
         appData.inventario = (raw.inventario || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
@@ -363,7 +364,6 @@
         filtrarBuscadas();
       } catch (e) { console.error(e); }
     }
-
         function poblarSelects() {
       const llenar = (id, campo, lista) => {
         const sel = document.getElementById(id);
