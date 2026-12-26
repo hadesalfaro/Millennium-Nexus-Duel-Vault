@@ -481,7 +481,6 @@
         if (el) el.value = existente[campo] || "";
       });
     }
-
     function abrirSubAdmin(tipo) {
       const area = document.getElementById("admin-dynamic-area");
       area.classList.add("active");
@@ -505,7 +504,14 @@
           <input type="text" id="adm-Estatus Banlist" placeholder="Estatus Banlist (Libre, Limitada a 1...)" />
           <input type="text" id="adm-Función" placeholder="Función" />
           <textarea id="adm-Descripcion" rows="3" placeholder="Descripción / Efecto..."></textarea>
-          <input type="text" id="adm-Imagen" placeholder="Ruta o URL de Imagen (ej. Inventario_Images/487.jpeg)" />
+          <div style="display:flex; flex-direction:column; gap:6px; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px dashed #d4af37;">
+            <label style="display:block; text-align:center; padding:10px; background:#1e293b; color:#ffd700; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer;">
+              📸 Tomar Foto o Elegir de Galería
+              <input type="file" accept="image/*" style="display:none;" onchange="subirFotoDrive(this, 'adm-Imagen', 'status-foto-add')" />
+            </label>
+            <div id="status-foto-add" style="font-size:11px; color:#94a3b8; text-align:center;">Sin foto seleccionada aún</div>
+            <input type="text" id="adm-Imagen" placeholder="O pega URL/ruta manual..." />
+          </div>
           <button class="btn-save" onclick="guardarNuevaCarta('${esInv ? "Inventario" : "Cartas_Buscadas"}')">Guardar Carta</button>
         `;
       } else if (tipo === "form-edit-inv" || tipo === "form-img-inv" || tipo === "form-del-inv") {
@@ -560,9 +566,14 @@
         alert("Carta eliminada.");
         document.getElementById("admin-dynamic-area").classList.remove("active");
         await cargarDatos();
-      } else if (modo === "form-img-inv") {
+           } else if (modo === "form-img-inv") {
         box.innerHTML = `
           <div style="font-size:12px; color:#ffd700;">Editando imagen de: <b>${c["Nombre de la Carta"]}</b> (${c["Código de Expansión"] || ""})</div>
+          <label style="display:block; text-align:center; padding:10px; background:#1e293b; color:#ffd700; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; border:1px dashed #d4af37;">
+            📸 Tomar Foto o Elegir Nueva Imagen
+            <input type="file" accept="image/*" style="display:none;" onchange="subirFotoDrive(this, 'edit-img-val', 'status-foto-edit')" />
+          </label>
+          <div id="status-foto-edit" style="font-size:11px; color:#94a3b8; text-align:center;">Selecciona una imagen para subir a Drive</div>
           <input type="text" id="edit-img-val" value="${c.Imagen || ""}" placeholder="Nueva ruta o URL de imagen..." />
           <button class="btn-save" onclick="guardarEdicionAdmin(${c.ID}, true)">Actualizar Imagen</button>
         `;
@@ -595,6 +606,51 @@
       alert("¡Cambios guardados en Google Sheets!");
       document.getElementById("admin-dynamic-area").classList.remove("active");
       await cargarDatos();
+    }
+    function subirFotoDrive(inputEl, targetInputId, statusId) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      const status = document.getElementById(statusId);
+      status.innerText = "⏳ Procesando y subiendo a Google Drive...";
+      status.style.color = "#ffd700";
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = async function() {
+          // Redimensionar si es muy pesada para subida rápida desde el celular
+          const canvas = document.createElement("canvas");
+          const maxW = 700;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const base64 = canvas.toDataURL("image/jpeg", 0.85);
+          const nombreCarta = (document.getElementById("adm-Nombre de la Carta")?.value || "carta").replace(/[^a-zA-Z0-9]/g, "_");
+          const fileName = `${nombreCarta}_${Date.now()}.jpg`;
+
+          try {
+            const res = await fetch(API_URL, {
+              method: "POST",
+              body: JSON.stringify({ action: "uploadImage", base64, mimeType: "image/jpeg", fileName })
+            });
+            const data = await res.json();
+            if (data.status === "ok") {
+              document.getElementById(targetInputId).value = data.url;
+              status.innerText = "✅ ¡Foto guardada en Drive! Ya puedes guardar la carta.";
+              status.style.color = "#4ade80";
+            } else {
+              throw new Error("Respuesta inválida");
+            }
+          } catch (err) {
+            status.innerText = "❌ Error al subir. Verifica permisos de Drive en Apps Script.";
+            status.style.color = "#f87171";
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     cargarDatos();
