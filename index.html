@@ -344,7 +344,6 @@
     }
 
        async function cargarDatos() {
-      inicializarMazoLobby();
       try {
         const res = await fetch(API_URL + "?action=getAll");
         const raw = await res.json();
