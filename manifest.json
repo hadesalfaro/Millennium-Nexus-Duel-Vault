@@ -8,7 +8,7 @@
   "categories": ["entertainment", "utilities"],
   "start_url": "./index.html",
   "scope": "./",
-  display": "fullscreen",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#0b0d17",
   "theme_color": "#0b0d17",
