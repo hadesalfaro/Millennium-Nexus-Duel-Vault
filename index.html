@@ -77,27 +77,62 @@
   }
 </script>
 <body>
-    <div id="splash-screen" onclick="this.style.pointerEvents='none'; iniciarPortada();" style="position:fixed; inset:0; z-index:300; background:#05050a; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; transition:opacity 0.5s ease;">
-    <video src="Inicio_Logo.mp4" autoplay loop muted playsinline style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.9;"></video>
+      <div id="splash-screen" onclick="this.style.pointerEvents='none'; iniciarPortada();" style="position:fixed; inset:0; z-index:300; background:#05050a; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; transition:opacity 0.5s ease;">
+    <video src="Inicio_Logo_v2.mp4" autoplay loop muted playsinline style="width:100%; height:100%; object-fit:cover; position:absolute; inset:0; opacity:0.95;"></video>
     <div style="position:relative; z-index:2; background:rgba(0,0,0,0.65); border:1px solid #ffd700; color:#ffd700; padding:12px 24px; border-radius:25px; font-weight:700; letter-spacing:2px; font-size:13px; margin-top:65vh;">TOCA PARA INICIAR</div>
   </div>
 
   <div id="portada-screen">
-    <video id="video-espera" class="video-bg" src="Portada_Espera.mp4" autoplay loop muted playsinline></video>
+    <video id="video-espera" class="video-bg" src="Inicio_Logo_v2.mp4" autoplay loop muted playsinline></video>
     <video id="video-tunel" class="video-bg" src="Portada_Tunel.mp4" muted playsinline></video>
     <button id="btn-nexus" onclick="this.style.setProperty('display', 'none', 'important'); activarVinculo()">ACTIVAR VÍNCULO NEXUS</button>
   </div>
 
   <div id="app-container">
-    <div class="top-bar">
-      <div class="top-bar-left">
-        <button id="btn-back" class="btn-back" onclick="irVista('lobby')">← Lobby</button>
-        <h1 id="view-title">Millennium Nexus</h1>
+    <!-- Encabezado interactivo con Avatar (solo se muestra dentro de los menús) -->
+    <div class="top-bar" id="avatar-header" style="display:none; padding:8px 14px; background:#0b0d17; border-bottom:1px solid rgba(212,175,55,0.45); align-items:center; gap:10px;">
+      <img src="asistente_avatar_v2.jpg" alt="Guía Nexus" style="width:62px; height:62px; border-radius:50%; object-fit:cover; object-position:top center; border:2px solid #d4af37; box-shadow:0 0 12px rgba(220,38,38,0.45); flex-shrink:0;" />
+      <div style="flex:1; display:flex; flex-direction:column; gap:4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="view-title" style="font-size:12px; font-weight:800; color:#ffd700; letter-spacing:1px; text-transform:uppercase;">INVENTARIO</span>
+          <button id="btn-back" class="btn-back" onclick="irVista('lobby')" style="display:inline-block; padding:4px 10px; font-size:12px; border-color:#d4af37; color:#ffd700;">← Lobby</button>
+        </div>
+        <div id="avatar-speech" style="background:rgba(15,23,42,0.9); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:6px 10px; font-size:12px; color:#f1f5f9; line-height:1.3;">
+          ¡Aquí tienes tu bóveda de cartas! Busca o acomoda tu colección.
+        </div>
       </div>
+    </div>
+
     <button class="btn-lock" id="btn-lock-icon" onclick="irVista('admin', 'Administración')">🔒</button>
     </div>
 
-    <div id="view-lobby" class="view-section active"><div class="lobby-grid" id="lobby-grid"></div></div>
+        <div id="view-lobby" class="view-section active" style="padding:0; position:relative; height:100vh; overflow:hidden; background:#0b0d17;">
+      <!-- Fondo animado de la tienda y avatar -->
+      <video id="lobby-vid" src="lobby_base_v2.mp4" poster="lobby_tienda_v2.jpg" autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; z-index:1;"></video>
+      <!-- Capa para expresiones aleatorias al voltear cartas -->
+      <img id="lobby-exp-img" src="lobby_tienda_v2.jpg" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; z-index:2;" />
+
+      <!-- Zona secreta de Admin: 3 toques rápidos sobre el collar/gema dorada del avatar -->
+      <div onclick="registrarToqueAdmin()" style="position:absolute; top:26%; left:36%; width:28%; height:14%; z-index:15; cursor:pointer;" title=""></div>
+
+      <!-- Mostrador inferior con el mazo de cartas deslizable -->
+      <div id="deck-counter-zone" style="position:absolute; bottom:0; left:0; right:0; height:43%; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; touch-action:pan-y;">
+        <div id="deck-card-wrapper" onclick="accionCartaLobby()" style="position:relative; width:155px; height:226px; cursor:pointer; transition:transform 0.28s ease, opacity 0.2s ease;">
+          <!-- Efecto visual de mazo apilado debajo -->
+          <div id="deck-stack-1" style="position:absolute; top:6px; left:6px; width:100%; height:100%; border-radius:12px; background:#1e1b2e; border:1px solid #d4af37; opacity:0.85;"></div>
+          <div id="deck-stack-2" style="position:absolute; top:3px; left:3px; width:100%; height:100%; border-radius:12px; background:#141221; border:1px solid #d4af37; opacity:0.95;"></div>
+          <!-- Carta principal visible -->
+          <div style="position:relative; width:100%; height:100%; border-radius:12px; overflow:hidden; border:2px solid #ffd700; box-shadow:0 10px 25px rgba(0,0,0,0.85); background:#0f172a;">
+            <img id="lobby-card-img" src="carta_dorso_v2.jpg" style="width:100%; height:100%; object-fit:cover;" />
+            <div id="lobby-card-label" style="display:none; position:absolute; bottom:0; left:0; right:0; padding:8px 6px; background:linear-gradient(transparent, rgba(5,8,17,0.96)); color:#ffd700; font-weight:800; font-size:13px; text-align:center; letter-spacing:0.5px; text-transform:uppercase;"></div>
+          </div>
+        </div>
+        <div id="lobby-swipe-hint" style="margin-top:10px; background:rgba(11,13,23,0.78); border:1px solid rgba(212,175,55,0.45); color:#f8fafc; padding:5px 14px; border-radius:20px; font-size:11px; letter-spacing:0.5px;">
+          ← Desliza para descubrir menús (0 / <span id="lobby-total-mod">4</span>)
+        </div>
+      </div>
+    </div>
+
 
  <div id="view-inventario" class="view-section">
       <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -253,14 +288,28 @@
       setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
     }
 
-          function irVista(v, t = "Millennium Nexus", abrir = false, desdeHistorial = false) {
+            const FRASES_AVATAR = {
+      inventario: "¡Aquí tienes tu bóveda de cartas! Busca o acomoda tu colección.",
+      decks: "Prepara tus estrategias y revisa las cartas asignadas a tus mazos.",
+      calculadora: "Controla los Puntos de Vida del duelo con precisión.",
+      buscadas: "Estas son las piezas clave que buscas para tu colección.",
+      admin: "Panel de control del sistema. Ingresa tu PIN para continuar."
+    };
+
+    function irVista(v, t = "Millennium Nexus", abrir = false, desdeHistorial = false) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
       document.getElementById("view-" + v).classList.add("active");
-      document.getElementById("view-title").innerText = t;
-      document.getElementById("btn-back").style.display = v === "lobby" ? "none" : "inline-block";
+
+      const header = document.getElementById("avatar-header");
+      if (v === "lobby") {
+        header.style.display = "none";
+      } else {
+        header.style.display = "flex";
+        document.getElementById("view-title").innerText = t;
+        document.getElementById("avatar-speech").innerText = FRASES_AVATAR[v] || "Explora las funciones de Millennium Nexus.";
+      }
 
       if (!desdeHistorial && v !== "lobby") {
-        // Asegura que debajo del módulo exista el nivel Lobby y la trampa de salida
         history.replaceState({ vista: "lobby" }, "");
         history.pushState({ vista: v, titulo: t }, "");
       }
@@ -281,6 +330,7 @@
         document.getElementById("decks-grid").innerHTML = enDecks.map(c => cardHTML(c, false)).join("");
       }
     }
+
 
     window.addEventListener("popstate", (e) => {
       const estaEnLobby = document.getElementById("view-lobby")?.classList.contains("active");
@@ -307,8 +357,7 @@
     }
 
     async function cargarDatos() {
-      document.getElementById("lobby-grid").innerHTML = MODULOS.map(m => `<div class="lobby-card" onclick="irVista('${m.vista}','${m.titulo}',${m.abrir})"><img src="${m.img}" /><div class="lobby-card-label">${m.titulo}</div></div>`).join("");
-      try {
+    2. inicializarMazoLobby();
         const res = await fetch(API_URL + "?action=getAll");
         const raw = await res.json();
         appData.inventario = (raw.inventario || []).filter(c => c["Nombre de la Carta"] && String(c["Nombre de la Carta"]).trim() !== "");
@@ -609,6 +658,92 @@
   </div>
 </div>
 <script>
+  let indiceLobby = 0; // 0 = Carta boca abajo (tope izquierdo), 1..N = MODULOS
+  let touchStartX = 0;
+  let toquesAdmin = 0;
+  let timerAdmin = null;
+  let timerExpresion = null;
+  const EXPRESIONES_LOBBY = ["lobby_exp1_v2.jpg", "lobby_exp2_v2.jpg", "lobby_exp3_v2.jpg"];
+
+  function inicializarMazoLobby() {
+    document.getElementById("lobby-total-mod").innerText = MODULOS.length;
+    actualizarCartaLobby(false);
+
+    const zona = document.getElementById("deck-counter-zone");
+    zona.addEventListener("touchstart", e => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    zona.addEventListener("touchend", e => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 40) {
+        if (diff < 0 && indiceLobby < MODULOS.length) {
+          indiceLobby++;
+          actualizarCartaLobby(true, -1);
+        } else if (diff > 0 && indiceLobby > 0) {
+          indiceLobby--;
+          actualizarCartaLobby(true, 1);
+        }
+      }
+    }, { passive: true });
+  }
+
+  function actualizarCartaLobby(animar, dir = -1) {
+    const wrapper = document.getElementById("deck-card-wrapper");
+    const img = document.getElementById("lobby-card-img");
+    const label = document.getElementById("lobby-card-label");
+    const hint = document.getElementById("lobby-swipe-hint");
+
+    if (animar) {
+      wrapper.style.transform = `translateX(${dir * 25}px) scale(0.95)`;
+      wrapper.style.opacity = "0.6";
+      const exp = EXPRESIONES_LOBBY[Math.floor(Math.random() * EXPRESIONES_LOBBY.length)];
+      const expImg = document.getElementById("lobby-exp-img");
+      expImg.src = exp;
+      expImg.style.display = "block";
+      clearTimeout(timerExpresion);
+      timerExpresion = setTimeout(() => { expImg.style.display = "none"; }, 1800);
+    }
+
+    setTimeout(() => {
+      if (indiceLobby === 0) {
+        img.src = "carta_dorso_v2.jpg";
+        label.style.display = "none";
+        hint.innerHTML = `← Desliza para descubrir menús (0 / ${MODULOS.length})`;
+      } else {
+        const mod = MODULOS[indiceLobby - 1];
+        img.src = mod.img;
+        label.innerText = mod.titulo;
+        label.style.display = "block";
+        const flechaDer = indiceLobby < MODULOS.length ? " | ← Siguiente" : " (Último)";
+        hint.innerHTML = `Toca para abrir • → Regresar${flechaDer} (${indiceLobby} / ${MODULOS.length})`;
+      }
+      wrapper.style.transform = "translateX(0) scale(1)";
+      wrapper.style.opacity = "1";
+    }, animar ? 130 : 0);
+  }
+
+  function accionCartaLobby() {
+    if (indiceLobby === 0) {
+      indiceLobby = 1;
+      actualizarCartaLobby(true, -1);
+    } else {
+      const mod = MODULOS[indiceLobby - 1];
+      irVista(mod.vista, mod.titulo, mod.abrir);
+    }
+  }
+
+  function registrarToqueAdmin() {
+    toquesAdmin++;
+    clearTimeout(timerAdmin);
+    if (toquesAdmin >= 3) {
+      toquesAdmin = 0;
+      irVista("admin", "Administración");
+    } else {
+      timerAdmin = setTimeout(() => { toquesAdmin = 0; }, 1200);
+    }
+  }
+
   window.addEventListener("load", () => {
     history.replaceState({ trampaSalida: true }, "");
     history.pushState({ vista: "lobby" }, "");
@@ -619,11 +754,11 @@
     history.pushState({ vista: "lobby" }, "");
   }
 
-    function confirmarSalida() {
+  function confirmarSalida() {
     document.getElementById("exit-modal").classList.remove("show");
     document.body.innerHTML = `
       <div style="position:fixed;inset:0;background:#0b0d17;display:flex;align-items:center;justify-content:center;z-index:99999;">
-        <video id="video-cierre" src="./Cierre_Logo.mp4" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain;"></video>
+        <video id="video-cierre" src="Cierre_Logo_v2.mp4" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>
       </div>`;
     const vid = document.getElementById("video-cierre");
     vid.onended = () => {
