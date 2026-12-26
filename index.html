@@ -153,7 +153,41 @@
       <div class="cards-grid" id="inv-grid"></div>
     </div>
 
-    <div id="view-decks" class="view-section"><div class="cards-grid" id="decks-grid"></div></div>
+       <!-- VISTA: MIS DEKS (GESTOR Y CONSTRUCTOR DE MAZOS) -->
+    <div id="view-decks" class="view-section">
+      <!-- Pantalla 1: Lista de Mazos -->
+      <div id="decks-list-screen" style="display:flex; flex-direction:column; gap:12px;">
+        <button onclick="crearNuevoDeckPrompt()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #ffd700; background:linear-gradient(90deg, #1e1b4b, #31102f); color:#ffd700; font-weight:800; font-size:14px; cursor:pointer; letter-spacing:0.5px;">
+          ➕ Crear Nuevo Deck
+        </button>
+        <div id="decks-folders-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px;"></div>
+      </div>
+
+      <!-- Pantalla 2: Editor de un Mazo específico -->
+      <div id="deck-editor-screen" style="display:none; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(15,23,42,0.9); padding:10px 12px; border-radius:10px; border:1px solid #d4af37;">
+          <button onclick="volverListaDecks()" style="background:none; border:1px solid #94a3b8; color:#fff; padding:5px 10px; border-radius:6px; font-size:12px; cursor:pointer;">← Mis Decks</button>
+          <span id="deck-editor-title" style="color:#ffd700; font-weight:800; font-size:14px;">NOMBRE DECK</span>
+          <button onclick="abrirBuscadorParaDeck()" style="background:#00c853; border:none; color:#000; padding:6px 10px; border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">+ Cartas</button>
+        </div>
+
+        <div style="font-size:12px; color:#00f0ff; font-weight:700;" id="deck-main-count">MAIN DECK (0)</div>
+        <div class="cards-grid" id="deck-main-grid"></div>
+
+        <div style="font-size:12px; color:#ffd700; font-weight:700; margin-top:8px;" id="deck-extra-count">EXTRA DECK (0)</div>
+        <div class="cards-grid" id="deck-extra-grid"></div>
+      </div>
+
+      <!-- Pantalla 3: Selector de Cartas disponibles del Inventario -->
+      <div id="deck-picker-screen" style="display:none; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="color:#ffd700; font-weight:700; font-size:13px;">Agregar cartas a <b id="picker-deck-name"></b></span>
+          <button onclick="cerrarBuscadorParaDeck()" style="background:#ef4444; border:none; color:#fff; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">Listo ✓</button>
+        </div>
+        <input type="text" id="picker-search-input" placeholder="🔍 Filtrar disponibles por nombre o arquetipo..." oninput="renderizarPickerDeck()" style="width:100%; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:14px;" />
+        <div class="cards-grid" id="deck-picker-grid"></div>
+      </div>
+    </div>
     <div id="view-calculadora" class="view-section">
       <div class="calc-container">
         <div class="player-box">
@@ -314,10 +348,9 @@
         document.getElementById("btn-toggle-bus").innerText = "🔍 Mostrar Filtros";
         filtrarBuscadas();
       }
-      if (v === "decks") {
-        const enDecks = appData.inventario.filter(c => c.Ubicacion && String(c.Ubicacion).toLowerCase().includes("deck"));
-        document.getElementById("decks-grid").innerHTML = enDecks.map(c => cardHTML(c, false)).join("");
-      }
+        if (v === "decks") {
+     renderizarListaDecks();
+   }
     }
 
 
@@ -343,6 +376,156 @@
       const jsonStr = JSON.stringify(c).replace(/'/g, "&#39;");
       const sub = esBuscada ? (c["Arquetipo / Motor"] || c["Tipo de Carta"]) : (c["Código de Expansión"] || c["Tipo de Carta"]);
       return `<div class="card-item" onclick='abrirModal(${jsonStr},${esBuscada})'><img src="${c.Imagen || ''}" loading="lazy" /><div class="card-item-info"><div class="card-item-title">${c["Nombre de la Carta"]}</div><div class="card-item-sub">${sub || ""}</div></div></div>`;
+    }
+      let deckActualNombre = "";
+
+    function obtenerDecksAgrupados() {
+      const mapas = {};
+      appData.inventario.forEach(c => {
+        const ub = String(c.Ubicacion || "").trim();
+        if (ub.toLowerCase().startsWith("deck:")) {
+          // Formato esperado: "Deck: Nombre | Main" o "Deck: Nombre | Extra"
+          const partes = ub.substring(5).split("|");
+          const nombre = partes[0].trim();
+          const zona = (partes[1] || "Main").trim();
+          if (!mapas[nombre]) mapas[nombre] = { nombre, main: [], extra: [] };
+          if (zona.toLowerCase() === "extra") mapas[nombre].extra.push(c);
+          else mapas[nombre].main.push(c);
+        } else if (ub.toLowerCase().includes("deck")) {
+          // Compatibilidad con formatos anteriores
+          if (!mapas[ub]) mapas[ub] = { nombre: ub, main: [], extra: [] };
+          mapas[ub].main.push(c);
+        }
+      });
+      return mapas;
+    }
+
+    function renderizarListaDecks() {
+      document.getElementById("decks-list-screen").style.display = "flex";
+      document.getElementById("deck-editor-screen").style.display = "none";
+      document.getElementById("deck-picker-screen").style.display = "none";
+
+      const decks = Object.values(obtenerDecksAgrupados());
+      const grid = document.getElementById("decks-folders-grid");
+
+      if (decks.length === 0) {
+        grid.innerHTML = `<div style="grid-column:span 2; text-align:center; padding:30px 10px; color:#94a3b8; font-size:13px;">Aún no tienes decks armados.<br>Toca <b>"➕ Crear Nuevo Deck"</b> para empezar.</div>`;
+        return;
+      }
+
+      grid.innerHTML = decks.map(d => {
+        const portada = (d.main[0] || d.extra[0])?.Imagen || "carta_dorso_v2.jpg";
+        return `
+          <div onclick="abrirEditorDeck('${d.nombre.replace(/'/g, "\\'")}')" style="background:#10152a; border:1px solid #d4af37; border-radius:12px; overflow:hidden; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.5);">
+            <img src="${portada}" style="width:100%; height:130px; object-fit:cover; object-position:top;" />
+            <div style="padding:10px;">
+              <div style="color:#ffd700; font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${d.nombre}</div>
+              <div style="color:#00f0ff; font-size:11px; margin-top:4px;">Main: ${d.main.length} | Extra: ${d.extra.length}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function crearNuevoDeckPrompt() {
+      const nombre = prompt("Escribe el nombre de tu nuevo Deck (ej. Branded Despia):");
+      if (!nombre || !nombre.trim()) return;
+      deckActualNombre = nombre.trim();
+      abrirBuscadorParaDeck();
+    }
+
+    function abrirEditorDeck(nombre) {
+      deckActualNombre = nombre;
+      document.getElementById("decks-list-screen").style.display = "none";
+      document.getElementById("deck-picker-screen").style.display = "none";
+      document.getElementById("deck-editor-screen").style.display = "flex";
+      document.getElementById("deck-editor-title").innerText = nombre;
+
+      const info = obtenerDecksAgrupados()[nombre] || { main: [], extra: [] };
+      document.getElementById("deck-main-count").innerText = `MAIN DECK (${info.main.length})`;
+      document.getElementById("deck-extra-count").innerText = `EXTRA DECK (${info.extra.length})`;
+
+      const renderCartaDeck = (c) => `
+        <div class="card-item" style="position:relative;">
+          <img src="${c.Imagen || ''}" loading="lazy" onclick='abrirModal(${JSON.stringify(c).replace(/'/g, "'")}, false)' />
+          <button onclick="quitarCartaDeDeck(${c.ID})" title="Quitar del deck" style="position:absolute; top:4px; right:4px; background:rgba(220,38,38,0.9); color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-weight:bold; font-size:12px; cursor:pointer;">✕</button>
+          <div class="card-item-info">
+            <div class="card-item-title">${c["Nombre de la Carta"]}</div>
+            <div class="card-item-sub">${c["Código de Expansión"] || ""}</div>
+          </div>
+        </div>`;
+
+      document.getElementById("deck-main-grid").innerHTML = info.main.map(renderCartaDeck).join("");
+      document.getElementById("deck-extra-grid").innerHTML = info.extra.map(renderCartaDeck).join("");
+    }
+
+    function volverListaDecks() {
+      renderizarListaDecks();
+    }
+
+    function abrirBuscadorParaDeck() {
+      document.getElementById("decks-list-screen").style.display = "none";
+      document.getElementById("deck-editor-screen").style.display = "none";
+      document.getElementById("deck-picker-screen").style.display = "flex";
+      document.getElementById("picker-deck-name").innerText = deckActualNombre;
+      document.getElementById("picker-search-input").value = "";
+      renderizarPickerDeck();
+    }
+
+    function cerrarBuscadorParaDeck() {
+      abrirEditorDeck(deckActualNombre);
+    }
+
+    function renderizarPickerDeck() {
+      const q = document.getElementById("picker-search-input").value.trim().toLowerCase();
+      // Muestra cartas libres (sin Ubicacion asignada) que coincidan con la búsqueda
+      const disponibles = appData.inventario.filter(c => {
+        const libre = !c.Ubicacion || String(c.Ubicacion).trim() === "";
+        if (!libre) return false;
+        if (!q) return true;
+        return String(c["Nombre de la Carta"] || "").toLowerCase().includes(q) ||
+               String(c["Arquetipo / Motor"] || "").toLowerCase().includes(q);
+      });
+
+      document.getElementById("deck-picker-grid").innerHTML = disponibles.slice(0, 60).map(c => `
+        <div class="card-item" onclick="agregarCartaADeck(${c.ID})">
+          <img src="${c.Imagen || ''}" loading="lazy" />
+          <div class="card-item-info">
+            <div class="card-item-title">${c["Nombre de la Carta"]}</div>
+            <div class="card-item-sub" style="color:#4ade80;">+ Agregar (${c["Copia / Ejemplar Individual"] || "1"})</div>
+          </div>
+        </div>`).join("");
+    }
+
+    async function agregarCartaADeck(id) {
+      const carta = appData.inventario.find(c => String(c.ID) === String(id));
+      if (!carta) return;
+
+      const marco = String(carta["Subtipo / Marco"] || "").toLowerCase();
+      const esExtra = ["fusión", "fusion", "sincronía", "sincronia", "xyz", "enlace", "link"].some(m => marco.includes(m));
+      const nuevaUbicacion = `Deck: ${deckActualNombre} | ${esExtra ? "Extra" : "Main"}`;
+
+      // Actualización inmediata en pantalla
+      carta.Ubicacion = nuevaUbicacion;
+      renderizarPickerDeck();
+
+      // Guardar en Google Sheets en segundo plano
+      fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "update", sheet: "Inventario", idColumn: "ID", idValue: id, data: { "Ubicacion": nuevaUbicacion } })
+      }).catch(e => console.error("Error guardando deck:", e));
+    }
+
+    async function quitarCartaDeDeck(id) {
+      const carta = appData.inventario.find(c => String(c.ID) === String(id));
+      if (!carta) return;
+
+      carta.Ubicacion = "";
+      abrirEditorDeck(deckActualNombre);
+
+      fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "update", sheet: "Inventario", idColumn: "ID", idValue: id, data: { "Ubicacion": "" } })
+      }).catch(e => console.error("Error quitando carta:", e));
     }
 
        async function cargarDatos() {
