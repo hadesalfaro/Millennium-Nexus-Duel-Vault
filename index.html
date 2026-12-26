@@ -253,18 +253,16 @@
       setTimeout(() => { p.style.display = "none"; document.getElementById("app-container").style.display = "flex"; }, 600);
     }
 
-        function irVista(v, t = "Millennium Nexus", abrir = false, desdeHistorial = false) {
+          function irVista(v, t = "Millennium Nexus", abrir = false, desdeHistorial = false) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
       document.getElementById("view-" + v).classList.add("active");
       document.getElementById("view-title").innerText = t;
       document.getElementById("btn-back").style.display = v === "lobby" ? "none" : "inline-block";
 
-      if (!desdeHistorial) {
-        if (v === "lobby") {
-          history.replaceState({ vista: "lobby" }, "");
-        } else {
-          history.pushState({ vista: v, titulo: t }, "");
-        }
+      if (!desdeHistorial && v !== "lobby") {
+        // Asegura que debajo del módulo exista el nivel Lobby y la trampa de salida
+        history.replaceState({ vista: "lobby" }, "");
+        history.pushState({ vista: v, titulo: t }, "");
       }
 
       if (v === "inventario") {
@@ -284,11 +282,10 @@
       }
     }
 
-   window.addEventListener("popstate", () => {
+    window.addEventListener("popstate", (e) => {
       const estaEnLobby = document.getElementById("view-lobby")?.classList.contains("active");
       if (!estaEnLobby) {
         irVista("lobby", "Millennium Nexus", false, true);
-        history.pushState({ vista: "lobby" }, "");
       } else {
         document.getElementById("exit-modal").classList.add("show");
       }
@@ -611,23 +608,15 @@
     </div>
   </div>
 </div>
-
 <script>
-   // Crea un colchón doble para detectar "Atrás" en el Lobby sin que Android cierre la app
-  function asegurarHistorialLobby() {
-    if (!history.state || !history.state.trampaSalida) {
-      history.replaceState({ base: true }, "");
-      history.pushState({ vista: "lobby", trampaSalida: true }, "");
-    }
-  }
-
-  window.addEventListener("load", asegurarHistorialLobby);
-  document.addEventListener("touchstart", asegurarHistorialLobby, { passive: true });
-  document.addEventListener("click", asegurarHistorialLobby, { passive: true });
+  window.addEventListener("load", () => {
+    history.replaceState({ trampaSalida: true }, "");
+    history.pushState({ vista: "lobby" }, "");
+  });
 
   function cancelarSalida() {
     document.getElementById("exit-modal").classList.remove("show");
-    history.pushState({ vista: "lobby", trampaSalida: true }, "");
+    history.pushState({ vista: "lobby" }, "");
   }
 
   function confirmarSalida() {
@@ -640,6 +629,5 @@
     }, 650);
   }
 </script>
-
 </body>
 </html>
