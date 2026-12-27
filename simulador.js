@@ -37,8 +37,9 @@ function logDuelo(msg) {
 }
 
 async function cargarStatsRealesDecks(listaCartas) {
+  const baseApi = "https://db." + "https://ygoprodeck.com";
   for (let c of listaCartas) {
-    if (c._atkReal !== undefined) continue;
+    if (c._atkReal !== undefined && c._atkReal > 0) continue;
     const esMon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
     if (!esMon) { c._atkReal = 0; c._defReal = 0; continue; }
     if (c.ATK !== undefined && c.ATK !== "") {
@@ -46,19 +47,24 @@ async function cargarStatsRealesDecks(listaCartas) {
       c._defReal = parseInt(c.DEF) || 0;
       continue;
     }
+    const nombre = encodeURIComponent(String(c["Nombre de la Carta"] || "").trim());
+    let info = null;
     try {
-      const res = await fetch("https://ygoprodeck.com" + encodeURIComponent(c["Nombre de la Carta"]));
-      const json = await res.json();
-      const info = json.data?.[0];
-      c._atkReal = info && info.atk !== undefined ? info.atk : 0;
-      c._defReal = info && info.def !== undefined ? info.def : 0;
-    } catch (e) {
-      c._atkReal = 0;
-      c._defReal = 0;
-    }
+      let res = await fetch(baseApi + "?name=" + nombre);
+      if (res.ok) { info = (await res.json()).data?.[0]; }
+      if (!info) {
+        res = await fetch(baseApi + "?language=es&name=" + nombre);
+        if (res.ok) { info = (await res.json()).data?.[0]; }
+      }
+      if (!info) {
+        res = await fetch(baseApi + "?fname=" + nombre);
+        if (res.ok) { info = (await res.json()).data?.[0]; }
+      }
+    } catch (e) {}
+    c._atkReal = info && info.atk !== undefined ? info.atk : 0;
+    c._defReal = info && info.def !== undefined ? info.def : 0;
   }
 }
-
 async function iniciarDueloNexus() {
   const decks = obtenerDecksAgrupados();
   const nomP = document.getElementById("duelo-sel-player").value;
@@ -134,13 +140,14 @@ function ejecutarTurnoIA() {
     duel.ai.mZones[zLibre] = { card: carta, pos: "ATK", bocaAbajo: false };
     logDuelo("IA Invoca a " + carta["Nombre de la Carta"] + " en Zona " + (zLibre + 1));
   }
-  if (duel.turno > 1) {
+   if (duel.turno > 1) {
     duel.fase = "BP";
     const atkSlot = duel.ai.mZones.find(z => z && z.pos === "ATK" && !z.bocaAbajo);
     const jugDef = duel.player.mZones.some(z => z !== null);
     if (atkSlot && !jugDef) {
-      duel.player.lp = Math.max(0, duel.player.lp - 1500);
-      logDuelo("IA ataca directo (-1500 LP).");
+      const dmgIA = atkSlot.card._atkReal || 0;
+      duel.player.lp = Math.max(0, duel.player.lp - dmgIA);
+      logDuelo("IA ataca directo con " + atkSlot.card["Nombre de la Carta"] + " (-" + dmgIA + " LP).");
       if (duel.player.lp <= 0) { actualizarTableroDuelo(); return alert("Ganó IA Nexus."); }
     }
   }
@@ -148,6 +155,7 @@ function ejecutarTurnoIA() {
   duel.activo = "player";
   duel.fase = "DP";
   duel.normalSummonUsada = false;
+  duel.player.mZones.forEach(s => { if (s) { s.ataco = false; s.cambioPos = false; } });
   if (duel.player.deck.length) duel.player.hand.push(duel.player.deck.shift());
   logDuelo("Turno " + duel.turno + " (TU TURNO): Robas 1 carta.");
   actualizarTableroDuelo();
