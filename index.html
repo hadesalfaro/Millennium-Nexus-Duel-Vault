@@ -1068,14 +1068,15 @@
         if (el) el.value = existente[campo] || "";
       });
     }
-    function abrirSubAdmin(tipo) {
+       function abrirSubAdmin(tipo) {
       const area = document.getElementById("admin-dynamic-area");
       area.classList.add("active");
--add-inv";
-        const opcionesNombres = [...n
+
       if (tipo === "form-add-inv" || tipo === "form-add-bus") {
-        const esInv = tipo === "formew Set(appData.inventario.map(c => c["Nombre de la Carta"]))].sort().map(n => `<option value="${n}">`).join("");
+        const esInv = tipo === "form-add-inv";
+        const opcionesNombres = [...new Set(appData.inventario.map(c => c["Nombre de la Carta"]))].sort().map(n => '<option value="' + n + '">').join("");
         area.innerHTML = `
+
           <h3>${esInv ? "➕ Nueva Carta en Inventario" : "🔍 Nueva Carta Buscada"}</h3>
           <datalist id="lista-nombres-ygo">${opcionesNombres}</datalist>
           <input list="lista-nombres-ygo" id="adm-Nombre de la Carta" placeholder="Nombre de la Carta (autocompleta si existe)..." onchange="autocompletarCarta(this.value)" />
