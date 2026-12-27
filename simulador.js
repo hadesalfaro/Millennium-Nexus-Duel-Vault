@@ -36,11 +36,40 @@ function logDuelo(msg) {
   box.scrollTop = box.scrollHeight;
 }
 
-function iniciarDueloNexus() {
+async function cargarStatsRealesDecks(listaCartas) {
+  for (let c of listaCartas) {
+    if (c._atkReal !== undefined) continue;
+    const esMon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
+    if (!esMon) { c._atkReal = 0; c._defReal = 0; continue; }
+    if (c.ATK !== undefined && c.ATK !== "") {
+      c._atkReal = parseInt(c.ATK) || 0;
+      c._defReal = parseInt(c.DEF) || 0;
+      continue;
+    }
+    try {
+      const res = await fetch("https://ygoprodeck.com" + encodeURIComponent(c["Nombre de la Carta"]));
+      const json = await res.json();
+      const info = json.data?.[0];
+      c._atkReal = info && info.atk !== undefined ? info.atk : 0;
+      c._defReal = info && info.def !== undefined ? info.def : 0;
+    } catch (e) {
+      c._atkReal = 0;
+      c._defReal = 0;
+    }
+  }
+}
+
+async function iniciarDueloNexus() {
   const decks = obtenerDecksAgrupados();
   const nomP = document.getElementById("duelo-sel-player").value;
   const nomA = document.getElementById("duelo-sel-ai").value;
   if (!nomP || !nomA || !decks[nomP] || !decks[nomA]) return alert("Selecciona Decks válidos.");
+
+  const btn = event?.target;
+  if (btn) { btn.innerText = "⏳ Cargando ATK/DEF..."; btn.disabled = true; }
+
+  await cargarStatsRealesDecks([...decks[nomP].main, ...decks[nomP].extra, ...decks[nomA].main, ...decks[nomA].extra]);
+  if (btn) { btn.innerText = "¡INICIAR DUELO!"; btn.disabled = false; }
 
   const modo = document.getElementById("duelo-sel-turno").value;
   const iniJug = modo === "azar" ? Math.random() < 0.5 : (modo === "jugador");
@@ -60,7 +89,7 @@ function iniciarDueloNexus() {
   document.getElementById("duelo-setup-screen").style.display = "none";
   document.getElementById("duelo-board-screen").style.display = "flex";
   document.getElementById("duelo-log").innerHTML = "";
-  logDuelo("Inicia " + (iniJug ? "TÚ" : "IA Nexus") + " (Turno 1).");
+  logDuelo("Inicia " + (iniJug ? "TÚ" : "IA Nexus") + " (R003: Turno 1 sin robo ni Battle Phase).");
   actualizarTableroDuelo();
   if (!iniJug) setTimeout(ejecutarTurnoIA, 1000);
 }
@@ -123,66 +152,177 @@ function ejecutarTurnoIA() {
   logDuelo("Turno " + duel.turno + " (TU TURNO): Robas 1 carta.");
   actualizarTableroDuelo();
 }
-// === SIMULADOR DE DUELOS MILLENNIUM NEXUS (PARTE 2) ===
+// === MOTOR DE DUELOS: BLOQUE 2 (SACRIFICIOS R020, POSICIÓN R021 Y COMBATE REAL R026) ===
 function seleccionarCartaMano(idx) {
   if (!duel || duel.activo !== "player") return;
-  if (duel.fase !== "MP1" && duel.fase !== "MP2") return logDuelo("Solo en MP1 o MP2.");
+  if (duel.fase !== "MP1" && duel.fase !== "MP2") return logDuelo("⚠️ Solo en MP1 o MP2.");
   const c = duel.player.hand[idx];
   const esMon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
+
   if (esMon) {
-    if (duel.normalSummonUsada) return logDuelo("Invocación Normal ya usada.");
-    const op = prompt(c["Nombre de la Carta"] + "\n1 = Invocar Ataque\n2 = Colocar Defensa");
-    if (op === "1") duel.accionPendiente = { tipo: "summon", cardIdx: idx, pos: "ATK", bocaAbajo: false };
-    else if (op === "2") duel.accionPendiente = { tipo: "set_m", cardIdx: idx, pos: "DEF", bocaAbajo: true };
+    if (duel.normalSummonUsada) return logDuelo("⚠️ R019: Invocación Normal ya usada este turno.");
+    const niv = parseInt(String(c["Nivel / Rango / Link"] || "").replace(/\D/g, "")) || 1;
+    const reqSac = niv >= 7 ? 2 : (niv >= 5 ? 1 : 0);
+    const monsCampo = duel.player.mZones.map((s, i) => s ? i : -1).filter(i => i !== -1);
+
+    if (reqSac > 0 && monsCampo.length < reqSac) {
+      return logDuelo("⚠️ R020: Nivel " + niv + " requiere " + reqSac + " sacrificio(s) en campo.");
+    }
+
+    const op = prompt(c["Nombre de la Carta"] + " (Nv." + niv + " | ATK " + (c._atkReal || 0) + " / DEF " + (c._defReal || 0) + ")\n1 = Invocar Ataque\n2 = Colocar Defensa");
+    if (op !== "1" && op !== "2") return;
+
+    duel.accionPendiente = {
+      tipo: op === "1" ? "summon" : "set_m",
+      cardIdx: idx,
+      pos: op === "1" ? "ATK" : "DEF",
+      bocaAbajo: op === "2",
+      sacrificiosFaltantes: reqSac
+    };
+
+    if (reqSac > 0) {
+      logDuelo("🔥 R020: Toca " + reqSac + " monstruo(s) tuyo(s) en campo para Sacrificar.");
+    } else {
+      logDuelo("👉 Elige una casilla libre (1-5).");
+    }
   } else {
-    const op = prompt(c["Nombre de la Carta"] + "\n1 = Activar\n2 = Colocar boca abajo");
-    if (op === "1" || op === "2") duel.accionPendiente = { tipo: "st", cardIdx: idx, bocaAbajo: op === "2" };
+    const op = prompt(c["Nombre de la Carta"] + "\n1 = Activar boca arriba\n2 = Colocar boca abajo");
+    if (op === "1" || op === "2") {
+      duel.accionPendiente = { tipo: "st", cardIdx: idx, bocaAbajo: op === "2" };
+      logDuelo("👉 Elige una Zona M/T libre (1-5).");
+    }
   }
-  if (duel.accionPendiente) logDuelo("Elige casilla libre (1-5).");
   actualizarTableroDuelo();
 }
 
 function clickZonaJugador(tipo, i) {
   if (!duel || duel.activo !== "player") return;
   const p = duel.accionPendiente;
+
+  // Paso A: Si está pagando sacrificios (R020)
+  if (p && p.sacrificiosFaltantes > 0) {
+    if (tipo !== "M" || !duel.player.mZones[i]) return logDuelo("⚠️ Toca uno de tus monstruos en campo para sacrificar.");
+    const sac = duel.player.mZones[i];
+    duel.player.gy.push(sac.card);
+    duel.player.mZones[i] = null;
+    p.sacrificiosFaltantes--;
+    logDuelo("🔥 Sacrificas a " + sac.card["Nombre de la Carta"] + ".");
+    if (p.sacrificiosFaltantes === 0) logDuelo("👉 Ahora elige una casilla libre (1-5) para invocar.");
+    return actualizarTableroDuelo();
+  }
+
+  // Paso B: Colocar monstruo en casilla libre
   if (p && tipo === "M" && (p.tipo === "summon" || p.tipo === "set_m")) {
-    if (duel.player.mZones[i]) return logDuelo("Casilla ocupada.");
+    if (duel.player.mZones[i]) return logDuelo("⚠️ Casilla ocupada.");
     const c = duel.player.hand.splice(p.cardIdx, 1)[0];
-    duel.player.mZones[i] = { card: c, pos: p.pos, bocaAbajo: p.bocaAbajo };
+    duel.player.mZones[i] = { card: c, pos: p.pos, bocaAbajo: p.bocaAbajo, turnoInvocado: duel.turno, cambioPos: false, ataco: false };
     duel.normalSummonUsada = true;
     duel.accionPendiente = null;
-    logDuelo("Colocas en Zona " + (i + 1) + ": " + c["Nombre de la Carta"]);
+    logDuelo("✅ " + (p.bocaAbajo ? "Colocas" : "Invocas") + " a " + c["Nombre de la Carta"] + " en Zona " + (i + 1) + ".");
     return actualizarTableroDuelo();
   }
+
+  // Paso C: Colocar Mágica/Trampa
   if (p && tipo === "ST" && p.tipo === "st") {
-    if (duel.player.stZones[i]) return logDuelo("Zona M/T ocupada.");
+    if (duel.player.stZones[i]) return logDuelo("⚠️ Zona M/T ocupada.");
     const c = duel.player.hand.splice(p.cardIdx, 1)[0];
-    duel.player.stZones[i] = { card: c, bocaAbajo: p.bocaAbajo };
+    duel.player.stZones[i] = { card: c, bocaAbajo: p.bocaAbajo, turnoColocada: duel.turno };
     duel.accionPendiente = null;
-    logDuelo("M/T en Zona " + (i + 1) + ": " + c["Nombre de la Carta"]);
+    logDuelo("✅ M/T en Zona " + (i + 1) + ": " + c["Nombre de la Carta"]);
     return actualizarTableroDuelo();
   }
+
+  // Paso D: Interactuar con monstruo propio ya en campo
   if (tipo === "M" && duel.player.mZones[i]) {
     const s = duel.player.mZones[i];
-    if (duel.fase === "BP" && s.pos === "ATK" && !s.bocaAbajo && !s.ataco) {
-      s.ataco = true;
-      const obj = duel.ai.mZones.findIndex(z => z !== null);
-      if (obj === -1) {
-        duel.ai.lp = Math.max(0, duel.ai.lp - 1500);
-        logDuelo("Ataque directo (-1500 LP).");
-      } else {
-        duel.ai.gy.push(duel.ai.mZones[obj].card);
-        duel.ai.mZones[obj] = null;
-        logDuelo("Monstruo rival destruido.");
+    if (duel.fase === "MP1" || duel.fase === "MP2") {
+      const op = prompt(s.card["Nombre de la Carta"] + " (ATK " + (s.card._atkReal || 0) + " / DEF " + (s.card._defReal || 0) + ")\n1 = Ver carta\n2 = Cambiar posición (ATK ↔ DEF)");
+      if (op === "2") {
+        if (s.turnoInvocado === duel.turno || s.cambioPos || s.ataco) {
+          return logDuelo("⚠️ R021: No puede cambiar de posición este turno.");
+        }
+        s.pos = s.pos === "ATK" ? "DEF" : "ATK";
+        s.bocaAbajo = false;
+        s.cambioPos = true;
+        logDuelo("🔄 " + s.card["Nombre de la Carta"] + " pasa a " + s.pos + ".");
+        actualizarTableroDuelo();
+      } else if (op === "1") {
+        abrirModal(s.card, false);
       }
-      actualizarTableroDuelo();
-      if (duel.ai.lp <= 0) alert("¡Ganaste el duelo!");
+    } else if (duel.fase === "BP") {
+      if (s.pos !== "ATK" || s.bocaAbajo) return logDuelo("⚠️ Solo monstruos en Ataque boca arriba pueden atacar.");
+      if (s.ataco) return logDuelo("⚠️ Este monstruo ya atacó este turno.");
+      resolverCombateJugador(i);
     } else {
       abrirModal(s.card, false);
     }
   }
 }
 
+function resolverCombateJugador(idxAtk) {
+  const atkSlot = duel.player.mZones[idxAtk];
+  const atkVal = atkSlot.card._atkReal || 0;
+  const objetivos = duel.ai.mZones.map((s, i) => s ? i : -1).filter(i => i !== -1);
+
+  if (objetivos.length === 0) {
+    atkSlot.ataco = true;
+    duel.ai.lp = Math.max(0, duel.ai.lp - atkVal);
+    logDuelo("⚔️ Ataque directo con " + atkSlot.card["Nombre de la Carta"] + " (-" + atkVal + " LP).");
+    actualizarTableroDuelo();
+    if (duel.ai.lp <= 0) alert("🎉 ¡Ganaste el duelo!");
+    return;
+  }
+
+  let idxObj = objetivos[0];
+  if (objetivos.length > 1) {
+    const lista = objetivos.map(i => (i + 1) + " = " + (duel.ai.mZones[i].bocaAbajo ? "Monstruo Boca Abajo" : duel.ai.mZones[i].card["Nombre de la Carta"])).join("\n");
+    const sel = parseInt(prompt("Elige objetivo de ataque (Zona):\n" + lista)) - 1;
+    if (!objetivos.includes(sel)) return logDuelo("⚠️ Objetivo inválido.");
+    idxObj = sel;
+  }
+
+  const defSlot = duel.ai.mZones[idxObj];
+  defSlot.bocaAbajo = false;
+  atkSlot.ataco = true;
+  const defAtk = defSlot.card._atkReal || 0;
+  const defDef = defSlot.card._defReal || 0;
+
+  if (defSlot.pos === "ATK") {
+    if (atkVal > defAtk) {
+      const diff = atkVal - defAtk;
+      duel.ai.lp = Math.max(0, duel.ai.lp - diff);
+      duel.ai.gy.push(defSlot.card);
+      duel.ai.mZones[idxObj] = null;
+      logDuelo("⚔️ R026: " + atkSlot.card["Nombre de la Carta"] + " (" + atkVal + ") destruye a " + defSlot.card["Nombre de la Carta"] + " (" + defAtk + ") [-" + diff + " LP IA].");
+    } else if (atkVal < defAtk) {
+      const diff = defAtk - atkVal;
+      duel.player.lp = Math.max(0, duel.player.lp - diff);
+      duel.player.gy.push(atkSlot.card);
+      duel.player.mZones[idxAtk] = null;
+      logDuelo("💥 R026: Tu monstruo (" + atkVal + ") es destruido por " + defSlot.card["Nombre de la Carta"] + " (" + defAtk + ") [-" + diff + " LP TÚ].");
+    } else {
+      duel.ai.gy.push(defSlot.card); duel.ai.mZones[idxObj] = null;
+      duel.player.gy.push(atkSlot.card); duel.player.mZones[idxAtk] = null;
+      logDuelo("💥 R026: Empate (" + atkVal + " ATK), ambos monstruos son destruidos.");
+    }
+  } else {
+    if (atkVal > defDef) {
+      duel.ai.gy.push(defSlot.card);
+      duel.ai.mZones[idxObj] = null;
+      logDuelo("⚔️ R026: " + atkSlot.card["Nombre de la Carta"] + " (" + atkVal + ") destruye en Defensa a " + defSlot.card["Nombre de la Carta"] + " (" + defDef + " DEF).");
+    } else if (atkVal < defDef) {
+      const diff = defDef - atkVal;
+      duel.player.lp = Math.max(0, duel.player.lp - diff);
+      logDuelo("🛡️ R026: DEF mayor (" + defDef + " > " + atkVal + "). Recibes -" + diff + " LP de daño.");
+    } else {
+      logDuelo("🛡️ R026: ATK igual a DEF (" + atkVal + "). Ninguno es destruido.");
+    }
+  }
+
+  actualizarTableroDuelo();
+  if (duel.ai.lp <= 0) alert("🎉 ¡Ganaste el duelo!");
+  if (duel.player.lp <= 0) alert("💀 ¡Tus LP llegaron a 0! Ganó IA Nexus.");
+}
 function verificarExtraDeckDisponible() {
   if (!duel || duel.player.extra.length === 0) return false;
   const libre = duel.player.mZones.some(z => z === null) || duel.emz.some(z => z === null);
