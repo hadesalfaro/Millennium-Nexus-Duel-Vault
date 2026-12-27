@@ -631,43 +631,41 @@
         body: JSON.stringify({ action: "update", sheet: "Inventario", idColumn: "ID", idValue: id, data: { "Ubicacion": "" } })
       }).catch(e => console.error("Error quitando carta:", e));
     }
-    // ================= MOTOR DE DUELOS MILLENNIUM NEXUS (FASE 1) =================
+      // === MOTOR DE DUELOS: BLOQUE 1 ===
     let duel = null;
 
     function prepararPantallaDuelo() {
       document.getElementById("duelo-setup-screen").style.display = "flex";
       document.getElementById("duelo-board-screen").style.display = "none";
-
       const decks = Object.values(obtenerDecksAgrupados());
       const selP = document.getElementById("duelo-sel-player");
       const selA = document.getElementById("duelo-sel-ai");
 
       if (decks.length === 0) {
-        selP.innerHTML = `<option value="">(Primero arma al menos 1 Deck en Mis Decks)</option>`;
-        selA.innerHTML = `<option value="">(Sin Decks disponibles)</option>`;
+        selP.innerHTML = '<option value="">(Primero arma 1 Deck en Mis Decks)</option>';
+        selA.innerHTML = '<option value="">(Sin Decks)</option>';
       } else {
-        const opts = decks.map(d => `<option value="${d.nombre}">${d.nombre} (Main: ${d.main.length} / Extra: ${d.extra.length})</option>`).join("");
+        const opts = decks.map(d => '<option value="' + d.nombre + '">' + d.nombre + ' (Main:' + d.main.length + ' / Extra:' + d.extra.length + ')</option>').join("");
         selP.innerHTML = opts;
         selA.innerHTML = opts;
         if (decks.length > 1) selA.selectedIndex = 1;
       }
-
-      const reglasActivas = (appData.reglas || []).filter(r => String(r.Estado || "").toLowerCase() === "activa");
-      document.getElementById("duelo-reglas-status").innerText = `🧠 Reglas IA activas sincronizadas: ${reglasActivas.length}`;
+      const act = (appData.reglas || []).filter(r => String(r.Estado || "").toLowerCase() === "activa" || String(r.Estado || "").toLowerCase() === "validada");
+      document.getElementById("duelo-reglas-status").innerText = "Reglas IA activas: " + act.length;
     }
 
     function barajarArray(arr) {
-      const copia = [...arr];
-      for (let i = copia.length - 1; i > 0; i--) {
+      const c = [...arr];
+      for (let i = c.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [copia[i], copia[j]] = [copia[j], copia[i]];
+        [c[i], c[j]] = [c[j], c[i]];
       }
-      return copia;
+      return c;
     }
 
     function logDuelo(msg) {
       const box = document.getElementById("duelo-log");
-      box.innerHTML += `<div>• ${msg}</div>`;
+      box.innerHTML += "<div>• " + msg + "</div>";
       box.scrollTop = box.scrollHeight;
     }
 
@@ -675,48 +673,18 @@
       const decks = obtenerDecksAgrupados();
       const nomP = document.getElementById("duelo-sel-player").value;
       const nomA = document.getElementById("duelo-sel-ai").value;
-      if (!nomP || !nomA || !decks[nomP] || !decks[nomA]) {
-        alert("Selecciona un Deck válido para ti y para la IA.");
-        return;
-      }
+      if (!nomP || !nomA || !decks[nomP] || !decks[nomA]) return alert("Selecciona Decks válidos.");
 
-      const modoTurno = document.getElementById("duelo-sel-turno").value;
-      const iniciaJugador = modoTurno === "azar" ? Math.random() < 0.5 : (modoTurno === "jugador");
+      const modo = document.getElementById("duelo-sel-turno").value;
+      const iniJug = modo === "azar" ? Math.random() < 0.5 : (modo === "jugador");
 
       duel = {
-        turno: 1,
-        activo: iniciaJugador ? "player" : "ai",
-        fase: "DP",
-        normalSummonUsada: false,
-        accionPendiente: null, // { tipo: 'summon'|'set_m'|'spell'|'set_st', cardIdx, posicion }
-        player: {
-          nombre: nomP,
-          lp: 8000,
-          deck: barajarArray(decks[nomP].main),
-          extra: [...decks[nomP].extra],
-          hand: [],
-          mZones: [null, null, null, null, null], // Zonas 1..5
-          stZones: [null, null, null, null, null], // Zonas 1..5
-          field: null,
-          gy: [],
-          banished: []
-        },
-        ai: {
-          nombre: nomA,
-          lp: 8000,
-          deck: barajarArray(decks[nomA].main),
-          extra: [...decks[nomA].extra],
-          hand: [],
-          mZones: [null, null, null, null, null],
-          stZones: [null, null, null, null, null],
-          field: null,
-          gy: [],
-          banished: []
-        },
-        emz: [null, null] // [EMZ Izq (1), EMZ Der (2)]
+        turno: 1, activo: iniJug ? "player" : "ai", fase: "DP", normalSummonUsada: false, accionPendiente: null,
+        player: { nombre: nomP, lp: 8000, deck: barajarArray(decks[nomP].main), extra: [...decks[nomP].extra], hand: [], mZones: [null,null,null,null,null], stZones: [null,null,null,null,null], field: null, gy: [], banished: [] },
+        ai: { nombre: nomA, lp: 8000, deck: barajarArray(decks[nomA].main), extra: [...decks[nomA].extra], hand: [], mZones: [null,null,null,null,null], stZones: [null,null,null,null,null], field: null, gy: [], banished: [] },
+        emz: [null, null]
       };
 
-      // Robo inicial de 5 cartas cada uno
       for (let i = 0; i < 5; i++) {
         if (duel.player.deck.length) duel.player.hand.push(duel.player.deck.shift());
         if (duel.ai.deck.length) duel.ai.hand.push(duel.ai.deck.shift());
@@ -725,40 +693,22 @@
       document.getElementById("duelo-setup-screen").style.display = "none";
       document.getElementById("duelo-board-screen").style.display = "flex";
       document.getElementById("duelo-log").innerHTML = "";
-
-      logDuelo(`Duelo iniciado: <b>${nomP}</b> vs <b>${nomA}</b>.`);
-      logDuelo(`Moneda: Inicia <b>${iniciaJugador ? "TÚ (Jugador)" : "IA Nexus"}</b> (Turno 1: sin robo inicial ni Battle Phase).`);
-
+      logDuelo("Inicia " + (iniJug ? "TÚ" : "IA Nexus") + " (Turno 1).");
       actualizarTableroDuelo();
-      if (!iniciaJugador) setTimeout(ejecutarTurnoIA, 1000);
+      if (!iniJug) setTimeout(ejecutarTurnoIA, 1000);
     }
-
-    function cambiarFase(nuevaFase) {
+      // === MOTOR DE DUELOS: BLOQUE 2 ===
+    function cambiarFase(nueva) {
       if (!duel || duel.activo !== "player") return;
       const orden = ["DP", "SP", "MP1", "BP", "MP2", "EP"];
-      const idxActual = orden.indexOf(duel.fase);
-      const idxNueva = orden.indexOf(nuevaFase);
+      if (orden.indexOf(nueva) <= orden.indexOf(duel.fase)) return logDuelo("No puedes retroceder fase.");
+      if (duel.turno === 1 && nueva === "BP") return logDuelo("Turno 1: sin Battle Phase.");
+      if (duel.fase !== "BP" && nueva === "MP2") return logDuelo("Solo entras a MP2 tras Battle Phase.");
 
-      if (idxNueva <= idxActual) {
-        logDuelo(`⚠️ No puedes retroceder de ${duel.fase} a ${nuevaFase}.`);
-        return;
-      }
-      if (duel.turno === 1 && nuevaFase === "BP") {
-        logDuelo("⚠️ Regla Turno 1: No hay Battle Phase en el primer turno.");
-        return;
-      }
-      if (duel.fase !== "BP" && nuevaFase === "MP2") {
-        logDuelo("⚠️ Solo puedes entrar a Main Phase 2 después de pasar por Battle Phase.");
-        return;
-      }
-
-      duel.fase = nuevaFase;
+      duel.fase = nueva;
       duel.accionPendiente = null;
-      logDuelo(`Fase cambiada a <b>${nuevaFase}</b>.`);
-
-      if (nuevaFase === "EP") {
-        setTimeout(pasarTurnoA_IA, 700);
-      }
+      logDuelo("Fase: " + nueva);
+      if (nueva === "EP") setTimeout(pasarTurnoA_IA, 700);
       actualizarTableroDuelo();
     }
 
@@ -768,266 +718,213 @@
       duel.fase = "DP";
       duel.normalSummonUsada = false;
       duel.accionPendiente = null;
-
-      if (duel.ai.deck.length > 0) {
-        duel.ai.hand.push(duel.ai.deck.shift());
-        logDuelo(`Turno ${duel.turno} (IA Nexus): Roba 1 carta.`);
-      }
+      if (duel.ai.deck.length) duel.ai.hand.push(duel.ai.deck.shift());
+      logDuelo("Turno " + duel.turno + " (IA Nexus)");
       actualizarTableroDuelo();
-      setTimeout(ejecutarTurnoIA, 900);
+      setTimeout(ejecutarTurnoIA, 800);
     }
 
     function ejecutarTurnoIA() {
       if (!duel || duel.activo !== "ai") return;
       duel.fase = "MP1";
-      // Lógica base determinista: IA busca un monstruo de Nivel 4 o menor en mano y lo invoca en Zona libre (1..5)
-      const idxMon = duel.ai.hand.findIndex(c => {
-        const esMon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
+      const idx = duel.ai.hand.findIndex(c => {
+        const mon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
         const niv = parseInt(String(c["Nivel / Rango / Link"] || "").replace(/\D/g, "")) || 0;
-        return esMon && niv > 0 && niv <= 4;
+        return mon && niv > 0 && niv <= 4;
       });
-      const zonaLibre = duel.ai.mZones.findIndex(z => z === null);
-
-      if (idxMon !== -1 && zonaLibre !== -1) {
-        const carta = duel.ai.hand.splice(idxMon, 1)[0];
-        duel.ai.mZones[zonaLibre] = { card: carta, pos: "ATK", bocaAbajo: false, turnoInvocado: duel.turno };
-        logDuelo(`🤖 IA Invoca de Modo Normal a <b>${carta["Nombre de la Carta"]}</b> en Zona ${zonaLibre + 1} (Ataque).`);
-      } else {
-        logDuelo("🤖 IA no realiza invocaciones en Main Phase 1.");
+      const zLibre = duel.ai.mZones.findIndex(z => z === null);
+      if (idx !== -1 && zLibre !== -1) {
+        const carta = duel.ai.hand.splice(idx, 1)[0];
+        duel.ai.mZones[zLibre] = { card: carta, pos: "ATK", bocaAbajo: false };
+        logDuelo("IA Invoca a " + carta["Nombre de la Carta"] + " en Zona " + (zLibre + 1));
       }
-
-      // Si no es Turno 1 y tiene monstruo en ATK, declara ataque si el jugador no tiene monstruos
       if (duel.turno > 1) {
         duel.fase = "BP";
-        const atacanteSlot = duel.ai.mZones.find(z => z && z.pos === "ATK" && !z.bocaAbajo);
-        const jugTieneMon = duel.player.mZones.some(z => z !== null) || duel.emz.some(z => z && z.owner === "player");
-        if (atacanteSlot && !jugTieneMon) {
-          const atk = parseInt(String(atacanteSlot.card.ATK || atacanteSlot.card["ATK"] || 1500)) || 1500;
-          duel.player.lp = Math.max(0, duel.player.lp - atk);
-          logDuelo(`⚔️ IA ataca directamente con <b>${atacanteSlot.card["Nombre de la Carta"]}</b> (-${atk} LP).`);
-          if (duel.player.lp <= 0) {
-            actualizarTableroDuelo();
-            alert("¡Tus LP llegaron a 0! Victoria para IA Nexus.");
-            return;
-          }
+        const atkSlot = duel.ai.mZones.find(z => z && z.pos === "ATK" && !z.bocaAbajo);
+        const jugDef = duel.player.mZones.some(z => z !== null);
+        if (atkSlot && !jugDef) {
+          duel.player.lp = Math.max(0, duel.player.lp - 1500);
+          logDuelo("IA ataca directo (-1500 LP).");
+          if (duel.player.lp <= 0) { actualizarTableroDuelo(); return alert("Ganó IA Nexus."); }
         }
       }
-
-      // Fin de turno de IA -> Pasa al Jugador
       duel.turno++;
       duel.activo = "player";
       duel.fase = "DP";
       duel.normalSummonUsada = false;
-      if (duel.player.deck.length > 0) {
-        duel.player.hand.push(duel.player.deck.shift());
-        logDuelo(`👤 Turno ${duel.turno} (TU TURNO): Robas 1 carta. Cambia a SP o MP1 para jugar.`);
-      }
+      if (duel.player.deck.length) duel.player.hand.push(duel.player.deck.shift());
+      logDuelo("Turno " + duel.turno + " (TU TURNO): Robas 1 carta.");
       actualizarTableroDuelo();
     }
 
     function seleccionarCartaMano(idx) {
       if (!duel || duel.activo !== "player") return;
-      if (duel.fase !== "MP1" && duel.fase !== "MP2") {
-        logDuelo("⚠️ Solo puedes jugar cartas desde tu mano en Main Phase 1 o Main Phase 2.");
-        return;
-      }
-      const carta = duel.player.hand[idx];
-      const tipo = String(carta["Tipo de Carta"] || "").toLowerCase();
-
-      if (tipo.includes("monstruo")) {
-        if (duel.normalSummonUsada) {
-          logDuelo("⚠️ Ya usaste tu Invocación Normal / Colocación este turno.");
-          return;
-        }
-        const opcion = prompt(`Carta: ${carta["Nombre de la Carta"]}\nEscribe:\n1 = Invocar Normal (Ataque)\n2 = Colocar (Defensa boca abajo)`);
-        if (opcion === "1") {
-          duel.accionPendiente = { tipo: "summon", cardIdx: idx, pos: "ATK", bocaAbajo: false };
-          logDuelo("👉 Toca una de tus Zonas de Monstruos libre (1-5) para invocar.");
-        } else if (opcion === "2") {
-          duel.accionPendiente = { tipo: "set_m", cardIdx: idx, pos: "DEF", bocaAbajo: true };
-          logDuelo("👉 Toca una de tus Zonas de Monstruos libre (1-5) para colocar boca abajo.");
-        }
+      if (duel.fase !== "MP1" && duel.fase !== "MP2") return logDuelo("Solo en MP1 o MP2.");
+      const c = duel.player.hand[idx];
+      const esMon = String(c["Tipo de Carta"] || "").toLowerCase().includes("monstruo");
+      if (esMon) {
+        if (duel.normalSummonUsada) return logDuelo("Invocación Normal ya usada.");
+        const op = prompt(c["Nombre de la Carta"] + "\n1 = Invocar Ataque\n2 = Colocar Defensa");
+        if (op === "1") duel.accionPendiente = { tipo: "summon", cardIdx: idx, pos: "ATK", bocaAbajo: false };
+        else if (op === "2") duel.accionPendiente = { tipo: "set_m", cardIdx: idx, pos: "DEF", bocaAbajo: true };
       } else {
-        const opcion = prompt(`Carta: ${carta["Nombre de la Carta"]}\nEscribe:\n1 = Activar boca arriba\n2 = Colocar boca abajo`);
-        if (opcion === "1" || opcion === "2") {
-          duel.accionPendiente = { tipo: "st", cardIdx: idx, bocaAbajo: opcion === "2" };
-          logDuelo("👉 Toca una de tus Zonas de Magia/Trampa libre (1-5).");
-        }
+        const op = prompt(c["Nombre de la Carta"] + "\n1 = Activar\n2 = Colocar boca abajo");
+        if (op === "1" || op === "2") duel.accionPendiente = { tipo: "st", cardIdx: idx, bocaAbajo: op === "2" };
       }
+      if (duel.accionPendiente) logDuelo("Elige casilla libre (1-5).");
       actualizarTableroDuelo();
     }
 
-    function clickZonaJugador(tipoZona, index) {
+    function clickZonaJugador(tipo, i) {
       if (!duel || duel.activo !== "player") return;
-      const pend = duel.accionPendiente;
-
-      if (pend && tipoZona === "M" && (pend.tipo === "summon" || pend.tipo === "set_m")) {
-        if (duel.player.mZones[index] !== null) {
-          logDuelo("⚠️ Esa casilla ya está ocupada. Elige otra (1-5).");
-          return;
-        }
-        const carta = duel.player.hand.splice(pend.cardIdx, 1)[0];
-        duel.player.mZones[index] = { card: carta, pos: pend.pos, bocaAbajo: pend.bocaAbajo, turnoInvocado: duel.turno };
+      const p = duel.accionPendiente;
+      if (p && tipo === "M" && (p.tipo === "summon" || p.tipo === "set_m")) {
+        if (duel.player.mZones[i]) return logDuelo("Casilla ocupada.");
+        const c = duel.player.hand.splice(p.cardIdx, 1)[0];
+        duel.player.mZones[i] = { card: c, pos: p.pos, bocaAbajo: p.bocaAbajo };
         duel.normalSummonUsada = true;
         duel.accionPendiente = null;
-logDuelo(✅ ${pend.bocaAbajo ? "Colocas" : "Invocas"} a <b>${carta["Nombre de la Carta"]}</b> en Zona Principal ${index + 1}.);
-actualizarTableroDuelo();
-return;
-}
-if (pend && tipoZona === "ST" && pend.tipo === "st") {
-if (duel.player.stZones[index] !== null) {
-logDuelo("⚠️ Esa Zona M/T ya está ocupada.");
-return;
-}
-const carta = duel.player.hand.splice(pend.cardIdx, 1)[0];
-duel.player.stZones[index] = { card: carta, bocaAbajo: pend.bocaAbajo, turnoColocada: duel.turno };
-duel.accionPendiente = null;
-logDuelo(✅ ${pend.bocaAbajo ? "Colocas" : "Activas"} <b>${carta["Nombre de la Carta"]}</b> en Zona M/T ${index + 1}.);
-actualizarTableroDuelo();
-return;
-}
-// Si toca un monstruo propio ya en campo
-if (tipoZona === "M" && duel.player.mZones[index]) {
-const slot = duel.player.mZones[index];
-if (duel.fase === "BP" && slot.pos === "ATK" && !slot.bocaAbajo && !slot.atacoEsteTurno) {
-declararAtaqueJugador(index);
-} else {
-abrirModal(slot.card, false);
-}
-}
-}
-function declararAtaqueJugador(index) {
-const atacante = duel.player.mZones[index];
-const objetivoIdx = duel.ai.mZones.findIndex(z => z !== null);
-atacante.atacoEsteTurno = true;
-if (objetivoIdx === -1) {
-// Ataque directo
-const dmg = 1500;
-duel.ai.lp = Math.max(0, duel.ai.lp - dmg);
-logDuelo(⚔️ Atacas directamente con <b>${atacante.card["Nombre de la Carta"]}</b> (-${dmg} LP al rival).);
-} else {
-const defensor = duel.ai.mZones[objetivoIdx];
-duel.ai.gy.push(defensor.card);
-duel.ai.mZones[objetivoIdx] = null;
-logDuelo(⚔️ <b>${atacante.card["Nombre de la Carta"]}</b> destruye en batalla a <b>${defensor.card["Nombre de la Carta"]}</b>.);
-}
-actualizarTableroDuelo();
-if (duel.ai.lp <= 0) {
-alert("🎉 ¡Los LP de la IA llegaron a 0! ¡Ganaste el duelo!");
-}
-}
-function verificarExtraDeckDisponible() {
-if (!duel || duel.player.extra.length === 0) return false;
-const hayCasillaLibre = duel.player.mZones.some(z => z === null) || duel.emz.some(z => z === null);
-const hayPoli = duel.player.hand.some(c => String(c["Nombre de la Carta"] || "").toLowerCase().includes("fusion") || String(c["Nombre de la Carta"] || "").toLowerCase().includes("polymerization"));
-const monstruosEnCampo = duel.player.mZones.filter(z => z !== null).length;
-return hayCasillaLibre && (hayPoli || monstruosEnCampo >= 2);
-}
-function abrirExtraDeckJugador() {
-if (!duel) return;
-const lista = duel.player.extra.map((c, i) => ${i + 1}. ${c["Nombre de la Carta"]} (${c["Subtipo / Marco"]})).join("\n");
-alert(EXTRA DECK (${duel.player.extra.length} cartas):\n\n${lista || "Vacío"});
-}
-function verCementerio(quien) {
-if (!duel) return;
-const gy = duel[quien].gy;
-const lista = gy.map((c, i) => ${i + 1}. ${c["Nombre de la Carta"]}).join("\n");
-alert(CEMENTERIO (${quien === "player" ? "TÚ" : "IA"}):\n\n${lista || "Vacío"});
-}
-function terminarDueloManual() {
-if (confirm("¿Deseas abandonar el duelo actual y volver a la selección de Decks?")) {
-duel = null;
-prepararPantallaDuelo();
-}
-}
-function actualizarTableroDuelo() {
-if (!duel) return;
-document.getElementById("duelo-lp-ai").innerText = duel.ai.lp;
-document.getElementById("duelo-lp-player").innerText = duel.player.lp;
-document.getElementById("duelo-hand-ai-count").innerText = duel.ai.hand.length;
-document.getElementById("duelo-turn-num").innerText = duel.turno;
-document.getElementById("duelo-turn-owner").innerText = duel.activo === "player" ? "TU TURNO" : "TURNO IA";
-document.getElementById("ai-deck-cnt").innerText = duel.ai.deck.length;
-document.getElementById("ai-ed-cnt").innerText = duel.ai.extra.length;
-document.getElementById("ai-gy-cnt").innerText = duel.ai.gy.length;
-document.getElementById("ai-ban-cnt").innerText = duel.ai.banished.length;
-document.getElementById("pl-deck-cnt").innerText = duel.player.deck.length;
-document.getElementById("pl-ed-cnt").innerText = duel.player.extra.length;
-document.getElementById("pl-gy-cnt").innerText = duel.player.gy.length;
-document.getElementById("pl-ban-cnt").innerText = duel.player.banished.length;
-// Indicador discreto de Extra Deck disponible (sin consejo táctico)
-document.getElementById("ed-ready-dot").style.display = verificarExtraDeckDisponible() ? "inline" : "none";
-// Actualizar botones de fase
-["DP", "SP", "MP1", "BP", "MP2", "EP"].forEach(f => {
-const b = document.getElementById("fase-" + f);
-if (b) b.classList.toggle("active", duel.fase === f);
-});
-const pend = duel.accionPendiente;
-// Dibujar Zonas Jugador (1..5)
-document.getElementById("player-m-zones").innerHTML = duel.player.mZones.map((slot, i) => {
-const hl = (pend && (pend.tipo === "summon" || pend.tipo === "set_m") && !slot) ? "highlight" : "";
-if (!slot) return <div class="duel-slot ${hl}" onclick="clickZonaJugador('M', ${i})">M${i + 1}</div>;
-const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-return <div class="duel-slot ${slot.pos === "DEF" ? "def" : ""}" onclick="clickZonaJugador('M', ${i})"><img src="${imgSrc}" /></div>;
-}).join(""); && pend.tipo === "st" && !slot) ? "highlight" : "";
-if (!slot) return <div class="duel-slot ${hl}" onclick="clickZonaJugador('ST', ${i})">M/T ${i + 1}</div>;
-const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-return <div class
-document.getElementById("player-st-zones").innerHTML = duel.player.stZones.map((slot, i) => {
-const hl = (pend="duel-slot" onclick="clickZonaJugador('ST', ${i})"><img src="${imgSrc}" /></div>;
-}).join("");
-// Dibujar Zonas IA (5..1 vista espejo)
-document.getElementById("ai-m-zones").innerHTML = [...duel.ai.mZones].reverse().map((slot, i) => {
-  if (!slot) return `<div class="duel-slot">M${5 - i}</div>`;
-  const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-  return `<div class="duel-slot ${slot.pos === "DEF" ? "def" : ""}" onclick='abrirModal(${JSON.stringify(slot.card).replace(/'/g, "&#39;")}, false)'><img src="${imgSrc}" /></div>`;
-}).join("");
+        logDuelo("Colocas en Zona " + (i + 1) + ": " + c["Nombre de la Carta"]);
+        return actualizarTableroDuelo();
+      }
+      if (p && tipo === "ST" && p.tipo === "st") {
+        if (duel.player.stZones[i]) return logDuelo("Zona M/T ocupada.");
+        const c = duel.player.hand.splice(p.cardIdx, 1)[0];
+        duel.player.stZones[i] = { card: c, bocaAbajo: p.bocaAbajo };
+        duel.accionPendiente = null;
+        logDuelo("M/T en Zona " + (i + 1) + ": " + c["Nombre de la Carta"]);
+        return actualizarTableroDuelo();
+      }
+      if (tipo === "M" && duel.player.mZones[i]) {
+        const s = duel.player.mZones[i];
+        if (duel.fase === "BP" && s.pos === "ATK" && !s.bocaAbajo && !s.ataco) {
+          s.ataco = true;
+          const obj = duel.ai.mZones.findIndex(z => z !== null);
+          if (obj === -1) {
+            duel.ai.lp = Math.max(0, duel.ai.lp - 1500);
+            logDuelo("Ataque directo (-1500 LP).");
+          } else {
+            duel.ai.gy.push(duel.ai.mZones[obj].card);
+            duel.ai.mZones[obj] = null;
+            logDuelo("Monstruo rival destruido.");
+          }
+          actualizarTableroDuelo();
+          if (duel.ai.lp <= 0) alert("¡Ganaste el duelo!");
+        } else {
+          abrirModal(s.card, false);
+        }
+      }
+    }
+    // === MOTOR DE DUELOS: BLOQUE 3 ===
+    function verificarExtraDeckDisponible() {
+      if (!duel || duel.player.extra.length === 0) return false;
+      const libre = duel.player.mZones.some(z => z === null) || duel.emz.some(z => z === null);
+      const mons = duel.player.mZones.filter(z => z !== null).length;
+      const poli = duel.player.hand.some(c => String(c["Nombre de la Carta"] || "").toLowerCase().includes("fusion"));
+      return libre && (poli || mons >= 2);
+    }
 
-document.getElementById("ai-st-zones").innerHTML = [...duel.ai.stZones].reverse().map((slot, i) => {
-  if (!slot) return `<div class="duel-slot">M/T ${5 - i}</div>`;
-  const imgSrc = slot.bocaAbajo ? "carta_dorso_v2.jpg" : (slot.card.Imagen || "carta_dorso_v2.jpg");
-  return `<div class="duel-slot"><img src="${imgSrc}" /></div>`;
-}).join("");
+    function abrirExtraDeckJugador() {
+      if (!duel) return;
+      const txt = duel.player.extra.map((c, i) => (i + 1) + ". " + c["Nombre de la Carta"]).join("\n");
+      alert("EXTRA DECK:\n" + (txt || "Vacío"));
+    }
 
-// Dibujar Mano del Jugador
-document.getElementById("player-hand-bar").innerHTML = duel.player.hand.map((c, idx) => `<div onclick="seleccionarCartaMano(${idx})" style="flex-shrink:0; width:56px; height:80px; border-radius:6px; overflow:hidden; border:1px solid #ffd700; cursor:pointer; position:relative;"><img src="${c.Imagen || 'carta_dorso_v2.jpg'}" style="width:100%; height:100%; object-fit:cover;" /></div>`).join("");
-}
+    function verCementerio(quien) {
+      if (!duel) return;
+      const txt = duel[quien].gy.map((c, i) => (i + 1) + ". " + c["Nombre de la Carta"]).join("\n");
+      alert("CEMENTERIO:\n" + (txt || "Vacío"));
+    }
 
-// Guardar nueva regla o corrección directamente en IA_Reglas_Cartas (8 columnas)
-async function abrirModalEnsenarRegla() {
-  const cartaEjemplo = prompt("¿Qué carta o mecánica falló? (Escribe el nombre de la carta o 'General'):");
-  if (!cartaEjemplo) return;
-  const nombreRegla = prompt("Título corto de la regla (ej. Invocación Fusión Branded):");
-  if (!nombreRegla) return;
-  const condicion = prompt("Condición de activación (¿Cuándo ocurre?):");
-  if (!condicion) return;
-  const accion = prompt("Acción obligatoria del motor (¿Qué debe hacer exactamente la IA?):");
-  if (!accion) return;
+    function terminarDueloManual() {
+      if (confirm("¿Abandonar duelo?")) { duel = null; prepararPantallaDuelo(); }
+    }
 
-  const siguienteNum = (appData.reglas?.length || 0) + 1;
-  const nuevaRegla = {
-    "ID_Regla": "R" + String(siguienteNum).padStart(3, "0"),
-    "Version": "v1.0",
-    "Categoria": "Aprendizaje IA",
-    "Nombre_Regla": nombreRegla,
-    "Condicion_Activacion": condicion,
-    "Accion_Obligatoria_Motor": accion,
-    "Carta_Ejemplo": cartaEjemplo,
-    "Estado": "Activa"
-  };
+    function actualizarTableroDuelo() {
+      if (!duel) return;
+      document.getElementById("duelo-lp-ai").innerText = duel.ai.lp;
+      document.getElementById("duelo-lp-player").innerText = duel.player.lp;
+      document.getElementById("duelo-hand-ai-count").innerText = duel.ai.hand.length;
+      document.getElementById("duelo-turn-num").innerText = duel.turno;
+      document.getElementById("duelo-turn-owner").innerText = duel.activo === "player" ? "TU TURNO" : "TURNO IA";
 
-  logDuelo(`⏳ Guardando regla ${nuevaRegla.ID_Regla} en Google Sheets...`);
-  try {
-    await fetch(API_URL, {
-      method: "POST",
-      body: JSON.stringify({ action: "add", sheet: "IA_Reglas_Cartas", data: nuevaRegla })
-    });
-    appData.reglas.push(nuevaRegla);
-    logDuelo(`✅ Regla <b>${nuevaRegla.ID_Regla}: ${nombreRegla}</b> guardada en IA_Reglas_Cartas.`);
-  } catch (e) {
-    logDuelo("❌ Error al guardar la regla en Sheets.");
-  }
-}
+      document.getElementById("ai-deck-cnt").innerText = duel.ai.deck.length;
+      document.getElementById("ai-ed-cnt").innerText = duel.ai.extra.length;
+      document.getElementById("ai-gy-cnt").innerText = duel.ai.gy.length;
+      document.getElementById("ai-ban-cnt").innerText = duel.ai.banished.length;
+
+      document.getElementById("pl-deck-cnt").innerText = duel.player.deck.length;
+      document.getElementById("pl-ed-cnt").innerText = duel.player.extra.length;
+      document.getElementById("pl-gy-cnt").innerText = duel.player.gy.length;
+      document.getElementById("pl-ban-cnt").innerText = duel.player.banished.length;
+
+      document.getElementById("ed-ready-dot").style.display = verificarExtraDeckDisponible() ? "inline" : "none";
+      ["DP", "SP", "MP1", "BP", "MP2", "EP"].forEach(f => {
+        const b = document.getElementById("fase-" + f);
+        if (b) b.classList.toggle("active", duel.fase === f);
+      });
+
+      const p = duel.accionPendiente;
+      document.getElementById("player-m-zones").innerHTML = duel.player.mZones.map((s, i) => {
+        const hl = (p && (p.tipo === "summon" || p.tipo === "set_m") && !s) ? "highlight" : "";
+        if (!s) return '<div class="duel-slot ' + hl + '" onclick="clickZonaJugador(\'M\',' + i + ')">M' + (i + 1) + '</div>';
+        const img = s.bocaAbajo ? "carta_dorso_v2.jpg" : (s.card.Imagen || "carta_dorso_v2.jpg");
+        return '<div class="duel-slot ' + (s.pos === "DEF" ? "def" : "") + '" onclick="clickZonaJugador(\'M\',' + i + ')"><img src="' + img + '" /></div>';
+      }).join("");
+
+      document.getElementById("player-st-zones").innerHTML = duel.player.stZones.map((s, i) => {
+        const hl = (p && p.tipo === "st" && !s) ? "highlight" : "";
+        if (!s) return '<div class="duel-slot ' + hl + '" onclick="clickZonaJugador(\'ST\',' + i + ')">M/T' + (i + 1) + '</div>';
+        const img = s.bocaAbajo ? "carta_dorso_v2.jpg" : (s.card.Imagen || "carta_dorso_v2.jpg");
+        return '<div class="duel-slot" onclick="clickZonaJugador(\'ST\',' + i + ')"><img src="' + img + '" /></div>';
+      }).join("");
+
+      document.getElementById("ai-m-zones").innerHTML = [...duel.ai.mZones].reverse().map((s, i) => {
+        if (!s) return '<div class="duel-slot">M' + (5 - i) + '</div>';
+        const img = s.bocaAbajo ? "carta_dorso_v2.jpg" : (s.card.Imagen || "carta_dorso_v2.jpg");
+        return '<div class="duel-slot ' + (s.pos === "DEF" ? "def" : "") + '"><img src="' + img + '" /></div>';
+      }).join("");
+
+      document.getElementById("ai-st-zones").innerHTML = [...duel.ai.stZones].reverse().map((s, i) => {
+        if (!s) return '<div class="duel-slot">M/T' + (5 - i) + '</div>';
+        const img = s.bocaAbajo ? "carta_dorso_v2.jpg" : (s.card.Imagen || "carta_dorso_v2.jpg");
+        return '<div class="duel-slot"><img src="' + img + '" /></div>';
+      }).join("");
+
+      document.getElementById("player-hand-bar").innerHTML = duel.player.hand.map((c, idx) =>
+        '<div onclick="seleccionarCartaMano(' + idx + ')" style="flex-shrink:0;width:56px;height:80px;border-radius:6px;overflow:hidden;border:1px solid #ffd700;cursor:pointer;"><img src="' + (c.Imagen || "carta_dorso_v2.jpg") + '" style="width:100%;height:100%;object-fit:cover;" /></div>'
+      ).join("");
+    }
+
+    async function abrirModalEnsenarRegla() {
+      const carta = prompt("Carta o mecánica:");
+      if (!carta) return;
+      const nombre = prompt("Nombre de la regla:");
+      if (!nombre) return;
+      const cond = prompt("Condición de activación:");
+      if (!cond) return;
+      const acc = prompt("Acción obligatoria del motor:");
+      if (!acc) return;
+
+      const num = (appData.reglas?.length || 0) + 1;
+      const regla = {
+        "ID_Regla": "R" + String(num).padStart(3, "0"),
+        "Version": "v1.0",
+        "Categoria": "Aprendizaje IA",
+        "Nombre_Regla": nombre,
+        "Condicion_Activacion": cond,
+        "Accion_Obligatoria_Motor": acc,
+        "Carta_Ejemplo": carta,
+        "Estado": "Activa"
+      };
+
+      logDuelo("Guardando " + regla.ID_Regla + "...");
+      try {
+        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "add", sheet: "IA_Reglas_Cartas", data: regla }) });
+        appData.reglas.push(regla);
+        logDuelo("✅ Regla " + regla.ID_Regla + " guardada.");
+      } catch (e) { logDuelo("❌ Error al guardar."); }
+    }
 
        async function cargarDatos() {
       try {
