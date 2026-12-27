@@ -454,13 +454,13 @@
         document.getElementById("btn-toggle-bus").innerText = "🔍 Mostrar Filtros";
         filtrarBuscadas();
       }
-        if (v === "decks") {
-     renderizarListaDecks();
-   }
+            if (v === "decks") {
+        renderizarListaDecks();
+      }
+      if (v === "duelo") {
+        prepararPantallaDuelo();
+      }
     }
-   if (v === "duelo") {
-     prepararPantallaDuelo();
-   }
 
 
     window.addEventListener("popstate", (e) => {
